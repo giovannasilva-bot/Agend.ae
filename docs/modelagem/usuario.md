@@ -28,9 +28,8 @@ Representa os usuários finais do sistema, aqueles utilizarão o aplicativo como
 - Quando inativo, pode ter sua conta removida após certo período de tempo
 - Idade é um atributo derivado, obtido a partir da data de nascimento
 - Um `Cliente` possui 0 ou N `Agendas`, mas uma `Agenda` possui um único `Cliente`.
-- Um `Cliente` possui 0 ou N `Notificacoes`, mas uma `Notificacao` está relacionada a um único `Cliente`.
 - Um `Cliente` possui um único `HCliente` e um `HCliente` está relacionado a um único `Cliente`.
-- A exclusão de um `Cliente` remove em cascata suas `Agendas`, `Lembretes` e Histórico (`HCliente`)
+- A exclusão de um `Cliente` remove em cascata suas `Agendas` e Histórico (`HCliente`)
 
 ### Admin:
 O moderador da plataforma, responsável por fazer o acompanhamento do estado do sistema, mediante consultas de métricas e dados estatísticos. Além de realizar o autogerenciamento de seu próprio domínio, através dos níveis de acesso.
@@ -47,6 +46,7 @@ Modela o nível de acesso de um `Admin`, associando-o às suas respectivas permi
 - Usa a Enumeração `TipoNivelAcesso`.
 - Possui relacionamento N:N com `Permissao`.
 - Os níveis de acesso a seguir são acumulativos, níveis superiores englobam as permissões de níveis inferiores
+- Vale ressaltar que os seguintes níveis de acesso são informados apenas como referência / seed. Eles não engessam o código com tipagem estrita, de modo que os usuários podem criar níveis de acesso ou atualizar os existentes.
 - **LEITOR:**
   - Possui apenas permissões de consulta de métricas.
   - Não possui acesso aos históricos.
@@ -66,32 +66,32 @@ Modela as permissões referentes às funcionalidades do sistema, do lado de `Adm
 classDiagram
     class Usuario {
         <<abstract>>
-        +id: int
-        +email: string
-        +nome: string
+        -id: int
+        #email: string
+        #nome: string
         +imagem_perfil: string
-        +data_criacao: Datetime
-        +data_atualizacao: Datetime
+        #data_criacao: Datetime
+        #data_atualizacao: Datetime
         -senha_hash: string
         +ativo: boolean
     }
 
     class Cliente {
-        +data_nascimento: Date
+        #data_nascimento: Date
         +/idade: int
     }
 
     class Admin {
-        +ultimo_acesso: Datetime
+        #ultimo_acesso: Datetime
     }
 
     class NivelAcesso {
-        +id: int
-        +nome: TipoNivelAcesso
+        -id: int
+        +nome: string
     }
 
     class Permissao {
-        +id: int
+        -id: int
         +chave: string
         +descricao: string
     }
@@ -109,9 +109,8 @@ classDiagram
     Admin "0..1" o-- "1" HAdmin : possui (agregação)
     NivelAcesso "0..*" o-- "0..*" Permissao : possui (agregação)
     Cliente "1" *-- "0..*" Agenda : possui (composição)
-    Cliente "1" *-- "0..*" Notificacao : possui (composição)
     Cliente "1" *-- "1" HCliente : possui (composição)
-    NivelAcesso ..> TipoNivelAcesso : usa
+    NivelAcesso ..> TipoNivelAcesso : usa (valores de referência / seed)
 ```
 
 <br>
