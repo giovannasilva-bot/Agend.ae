@@ -129,7 +129,7 @@ Utilizará três decorators:
 
 **@log_register** (Auditoria Pós-Execução):
 - Executa a função da rota primeiro (`await func(*args, **kwargs)`).
-- Caso a operação seja concluída com sucesso, lê `admin.id`, `admin.email`, `nivel_acesso_nome` e `permissao_chave` diretamente do `request.state` e persiste o registro de auditoria no banco de dados.
+- Caso a operação seja concluída com sucesso, lê `admin.id`, `nivel_acesso_nome` e `permissao_chave` diretamente do `request.state` e persiste o registro de auditoria no banco de dados.
 
 <br>
 
