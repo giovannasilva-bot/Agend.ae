@@ -20,6 +20,14 @@ Realizei a modelagem uml e descrição referentes ao domínio de usuário.
 - Permite reutilização de códido e organização.
 - Além do princípio SOLID SRP.
 
+## 02 - Revisão da modelagem do domínio de usuário:
+Realizei a revisão da modelagem inicial do sistema, sincronizando o presente domínio com as demais partes do sistema.
+
+**Mapeei as classes:**
+- Alinhei os relacionamentos entre as classes.
+- A descrição do Enum TipoNivelAcesso.
+- Alinhei o comportamento do Decorator `@log_register`
+
 ---
 
 <br>
