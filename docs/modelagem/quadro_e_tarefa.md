@@ -139,7 +139,6 @@ classDiagram
 
     Banner <|-- Quadro
     Banner <|-- Tarefa
-git pull origin develop --no-rebase
 
     Agenda "1" *-- "1..*" Quadro : possui
     Quadro "1" *-- "0..*" Tarefa : contém
