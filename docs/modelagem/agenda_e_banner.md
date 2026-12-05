@@ -78,19 +78,19 @@ classDiagram
   }
 
   class Cliente {
-    <<Domínio Externo>>
+    <<externo>>
   }
 
   class Quadro {
-    <<Domínio Externo>>
+    <<externo>>
   }
 
   class Tarefa {
-    <<Domínio Externo>>
+    <<externo>>
   }
 
   class Alerta {
-    <<Domínio Externo>>
+    <<externo>>
   }
 
   Banner <|-- Agenda
@@ -127,7 +127,7 @@ classDiagram
 ### Notação UML adotada no diagrama:
 - `Banner` e `ObservadorAgenda` são classes abstratas (ABC) e recebem o estereótipo «abstract»; em `ObservadorAgenda`, `notificar_acumulo()` aparece em itálico por ser um método abstrato.
 - `StatusAgenda` («enumeration») se liga à `Agenda` por dependência, pois é apenas o tipo do atributo `status`.
-- Classes de outros domínios (`Cliente`, `Quadro`, `Tarefa` e `Alerta`) aparecem apenas com o nome e o estereótipo «Domínio Externo».
+- Classes de outros domínios (`Cliente`, `Quadro`, `Tarefa` e `Alerta`) aparecem apenas com o nome e o estereótipo «externo».
 - Os atributos de `Banner` são protegidos (`#`) e os de `Agenda` são privados (`-`); o acesso externo é feito por `@property`.
 
 ### Princípios SOLID aplicados:
