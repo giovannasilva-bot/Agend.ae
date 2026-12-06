@@ -62,7 +62,6 @@ Representa o moderador / gestor da plataforma.
 * **Senha Criptografada (`senha_hash`):** Senha obrigatória armazenada de forma protegida.
 * **Status Ativo (`ativo`):** Indicador obrigatório que define se o administrador pode operar no sistema. Por padrão, nasce ativo (`verdadeiro`). Caso seja marcado como inativo, o admin perde imediatamente acesso às suas permissões.
 * **Último Acesso (`ultimo_acesso`):** Registro opcional da data e hora da última vez em que o administrador entrou na plataforma.
-* **Nível de Acesso (`nivel_acesso_id`):** Vínculo obrigatório que associa o administrador a exatamente um nível de acesso.
 
 ### Nível de Acesso (`NivelAcesso`)
 Representa um perfil ou categoria de autoridade atribuída aos administradores (no sistema serão definidos os cargos: *Leitor*, *Analista* e *Master*, para interação com o ambiente de testes), definindo o que cada grupo pode fazer.
@@ -117,16 +116,16 @@ Representa uma autorização específica para executar determinada ação ou ace
 ## 1FN:
 Atomicidade verificada de todos os atributos.
 
-**Justificativa:** como não há nenhum atributo multivalorado ou composto neste domínio, a primeira versão da modelagem foi concebida natualmente em coerência com a primeira forma normal.
+**Justificativa:** como não há nenhum atributo multivalorado ou composto neste domínio, a primeira versão da modelagem foi concebida naturalmente em coerência com a primeira forma normal.
 
 ## 2FN:
 Ausência de dependência funcional parcial e coerência com a **1FN**
 
-**Justificativa:** como há apenas uma chave composta modelada no respectivo domínio, não há possibilidade de haver dependência funcional parcial nas demais. A exceção se encontra na Tabela associativa entre NivelAcesso e Permissao, onde não há dependência funcional parcial devido a não haverem atributos não chave na relação.
+**Justificativa:** como há apenas uma chave composta modelada no respectivo domínio, não há possibilidade de haver dependência funcional parcial nas demais. A exceção se encontra na Tabela associativa entre NivelAcesso e Permissao, onde não há dependência funcional parcial devido a não haver atributos não chave na relação.
 
 
 ## 3FN:
-Ausência de dependência funcional transitiva.
+Ausência de dependência funcional transitiva e conformidade com a **2FN**
 
 **Justificativa:** nenhum atributo não chave determina unicamente um outro atributo não chave.
 
@@ -139,15 +138,15 @@ Ausência de dependência funcional transitiva.
 
 _Desejo encontrar todos os Admins de nível de acesso ANALISTA cujo último acesso foi ontem._
   - Tabelas utilizadas: Admin e NivelAcesso
-  - Basta consultar a tabela Admin e retornar os admins cujo atributo ultimo_acesso é a data de ontem e cujo nivel_acesso_id se refere à ANALISTA (sendo que essa verificação é feita por uma junção de consulta com a tabela NivelAcesso).
+  - Basta consultar a tabela Admin e retornar os admins cujo atributo ultimo_acesso é a data de ontem e cujo nivel_acesso_id se refere a ANALISTA (sendo que essa verificação é feita por uma junção de consulta com a tabela NivelAcesso).
 
 _Dada uma permissão específica, desejo saber qual(is) admin(s) realizaram a funcionalidade protegida no dia de seu último acesso._
   - Tabelas utilizadas: LogAdmin e Admin.
   - Consulta-se **LogAdmin**, buscando `permissao_chave` e pelas tuplas com `status_sucesso` (`true`).
-  - A partir das tuplas/linhas de **LogAdmin**, consulta-se a tabela **Admin** (`LogAdmin.id_admin` = `Admin.id`) e busca-se as linhas cuja coluna `ultimo_acesso` (extraindo a data) batem com a data de registro do **LogAdmin** (`data_hora`).
+  - A partir das tuplas/linhas de **LogAdmin**, consulta-se a tabela **Admin** (`LogAdmin.id_admin` = `Admin.id`) e busca-se as linhas cuja coluna `ultimo_acesso` (extraindo a data) correspondem com a data de registro do **LogAdmin** (`data_hora`).
 
 _Desejo saber o último Admin com nível de acesso ANALISTA que realizou uma `historico.consultar_por_id`_
   - Tabelas utilizadas: LogAdmin, Admin e NivelAcesso
   - Consulta-se **LogAdmin**, buscando por `permissao_chave` da permissão específica e pelas tuplas com `status_sucesso` = `true`.
-  - Realiza-se uma consulta à tabela **Admin** e seleciona-se as linhas cuja coluna `nivel_acesso_id` correspondem ao `id` que define ANALISTA (`Admin.nivel_acesso_id` = `NivelAcesso.id` E `NivelAcesso.nome` = 'ANALISTA').
+  - Realiza-se uma consulta à tabela **Admin** e seleciona-se as linhas cuja coluna `nivel_acesso_id` corresponde ao `id` que define ANALISTA (`Admin.nivel_acesso_id` = `NivelAcesso.id` E `NivelAcesso.nome` = 'ANALISTA').
   - É retornada a tupla de **Admin** que se relaciona à linha de **LogAdmin** com atributo `data_hora` mais recente (ou seja, ordenando por `data_hora` decrescente).
