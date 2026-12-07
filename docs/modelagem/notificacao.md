@@ -2,9 +2,9 @@
 
 ## Descrição Geral
 
-O Domínio de Notificações representa as comunicações exibidas ao Cliente durante o uso da plataforma, sendo dividido em notificações automáticas, geradas a partir das regras de negócio do sistema, e notificações personalizadas, programadas pelo próprio Cliente.
+O Domínio de Notificações representa as comunicações exibidas aos usuários (**Clientes** e **Administradores**) durante o uso da plataforma, sendo dividido em notificações automáticas, geradas a partir das regras de negócio e eventos do sistema, e notificações personalizadas, programadas pelo próprio Cliente.
 
-A modelagem utiliza herança para representar os diferentes tipos de notificações, compartilhando atributos e comportamentos comuns por meio de uma classe abstrata.
+A modelagem utiliza herança para representar os diferentes tipos de notificações, compartilhando atributos e comportamentos comuns por meio de classes abstratas.
 
 ## Classes de domínio:
 
@@ -12,6 +12,8 @@ A modelagem utiliza herança para representar os diferentes tipos de notificaç�
 - **Alerta (ABC):** classe abstrata que representa notificações automáticas geradas pelo sistema;
 - **AlertaNormal (Alerta):** classe concreta responsável por alertar individualmente sobre tarefas não concluídas;
 - **AlertaCumulativo (Alerta):** classe concreta responsável por alertar sobre o acúmulo de tarefas pendentes em uma Agenda;
+- **AlertaMonitoramento (Alerta):** classe concreta que representa a regra de monitoramento vinculada a uma Permissão administrativa e aos Admins inscritos;
+- **MensagemMonitoramento:** classe concreta (entidade fraca no banco) associada por composição ao `AlertaMonitoramento`, responsável por registrar cada disparo ocorrido quando a permissão monitorada é executada;
 - **Lembrete (Notificacao):** classe concreta que representa notificações personalizadas e programadas pelo Cliente.
 
 ## Relações e Regras de Negócio
@@ -25,10 +27,11 @@ Responsável por agrupar os atributos e comportamentos comuns aos diferentes tip
 
 ### Alerta:
 
-Representa notificações geradas automaticamente pelo sistema, a partir das condições identificadas na situação das tarefas e agendas.
-- Classe abstrata, especializada por `AlertaNormal` e `AlertaCumulativo`.
-- Seus registros são gerados pelo próprio sistema, não sendo criados ou personalizados manualmente pelo Cliente.
-- A geração dos alertas ocorre conforme as regras de negócio estabelecidas para cada especialização.
+Representa notificações geradas automaticamente pelo sistema, a partir das condições identificadas nas tarefas, agendas ou ações administrativas monitoradas.
+- Classe abstrata, especializada por `AlertaNormal`, `AlertaCumulativo` e `AlertaMonitoramento`.
+- Possui os atributos comuns aos alertas: `lida` (indicador booleano de visualização) e `prioridade` (nível de urgência do alerta).
+- Disponibiliza o método `+marcar_como_lida(): void` para controle de leitura na interface.
+- Seus registros são gerados conforme as regras de negócio de cada especialização, não sendo criados manualmente pelo Cliente.
 
 ### AlertaNormal:
 
@@ -37,7 +40,7 @@ Representa o alerta individual gerado quando uma tarefa ultrapassa seu prazo e n
 - Uma `Tarefa` pode possuir 0 ou 1 `AlertaNormal`, considerando que tarefas concluídas dentro do prazo não precisam gerar esse alerta.
 - É gerado automaticamente quando o sistema identifica que uma tarefa não foi concluída após seu prazo.
 - A mensagem informa ao Cliente sobre a tarefa que permaneceu pendente após o prazo estabelecido.
-- A prioridade da tarefa pode ser consultada a partir da própria `Tarefa`, não sendo necessário duplicar essa informação no alerta.
+- A prioridade do alerta reflete a prioridade da `Tarefa` associada.
 
 ### AlertaCumulativo:
 
@@ -45,8 +48,15 @@ Representa o alerta gerado quando a quantidade de tarefas pendentes de uma Agend
 - Cada `AlertaCumulativo` está associado obrigatoriamente a uma única `Agenda`.
 - Uma `Agenda` pode possuir 0 ou N `AlertasCumulativos`, permitindo o registro de diferentes ocorrências ao longo do tempo.
 - O limite de tarefas pendentes necessário para gerar esse alerta é personalizado por Agenda, por meio do atributo `limite_acumulo_alerta`, pertencente à classe `Agenda`.
-- A notificação informa ao Cliente a quantidade de tarefas pendentes acumuladas.
+- Possui o atributo `total_tarefas_acumuladas`, registrando a quantidade exata de tarefas pendentes que disparou o alerta.
 - A geração é realizada automaticamente pelo sistema, conforme a quantidade de tarefas pendentes e o limite configurado para a Agenda.
+
+### AlertaMonitoramento e MensagemMonitoramento:
+
+Representam o mecanismo de vigilância sobre execuções de permissões administrativas sensíveis, separando a **configuração do monitoramento** dos **disparos ocorridos**:
+- **`AlertaMonitoramento`:** cadastrado previamente para monitorar uma `Permissao` específica (relação `1:1`, evitando alterações na tabela de Permissões) e vincular os `Admins` inscritos para receber os avisos (relação `N:N`).
+- **`MensagemMonitoramento` (Composição / Entidade Fraca):** cada `AlertaMonitoramento` pode possuir `0 ou N` instâncias de `MensagemMonitoramento`. Sempre que um `LogAdmin` é registrado para a permissão monitorada, um `Observer` (mantendo o Princípio da Responsabilidade Única desacoplado do `@log_register`) cria uma nova `MensagemMonitoramento` contendo `data_envio`, `mensagem` e a referência ao `log_id`, disponibilizando o aviso aos Admins inscritos.
+- A remoção de um `AlertaMonitoramento` exclui em cascata todas as suas `MensagemMonitoramento` vinculadas.
 
 ### Lembrete:
 
@@ -71,12 +81,27 @@ classDiagram
 
     class Alerta {
         <<abstract>>
+        #lida: bool
+        #prioridade: Prioridade
+        +marcar_como_lida(): void
     }
 
     class AlertaNormal {
     }
 
     class AlertaCumulativo {
+        -total_tarefas_acumuladas: int
+    }
+
+    class AlertaMonitoramento {
+        +notificar_admins(): void
+    }
+
+    class MensagemMonitoramento {
+        -id: int
+        -data_envio: Datetime
+        -mensagem: string
+        -log_id: int
     }
 
     class Lembrete {
@@ -89,6 +114,5 @@ classDiagram
     Notificacao <|-- Lembrete : Herança
     Alerta <|-- AlertaNormal : Herança
     Alerta <|-- AlertaCumulativo : Herança
-```
-
-**Observação:** As associações com `Tarefa` e `Agenda` são descritas nas regras de negócio, mas não aparecem no diagrama acima porque o escopo deste UML contempla somente as classes do domínio de Notificações.
+    Alerta <|-- AlertaMonitoramento : Herança
+    AlertaMonitoramento "1" *-- "0..*" MensagemMonitoramento : Composição
