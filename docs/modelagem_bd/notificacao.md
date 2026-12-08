@@ -10,7 +10,7 @@
 
 # DER:
 
-![DER Notificacao](../assets/DER_notificacao.png)
+![DER Notificacao](../assets/DER_notificacao.jpg)
 
 <br>
 <br>
