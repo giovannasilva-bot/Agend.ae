@@ -7,7 +7,7 @@ A estrutura é composta por duas entidades principais, **Quadro** e **Tarefa**, 
 
 ---
 
-## Entidades do Banco de Dados
+## MER TEXTUAL
 
 ### Quadro
 Representa uma estrutura de organização pertencente a uma Agenda, responsável por agrupar e organizar um conjunto de Tarefas.
@@ -107,12 +107,12 @@ A estrutura física do banco de dados é composta pelas seguintes tabelas:
 ## Diagramas de Quadro e Tarefa
 
 ### Diagrama de Entidades e Relacionamentos
-<img src="/workspaces/Agend.ae/docs/assets/DER_quadro_e_tarefa.png"
+<img src="../assets/DER_quadro_e_tarefa.png"
      width="50%"
      alt="Modelagem conceitual das entidades Quado e Tarefa."/>
 
 ### Esquema Relacional
-<img src="/workspaces/Agend.ae/docs/assets/ER_quadro_e_tarefa.png"
+<img src="../assets/ER_quadro_e_tarefa.png"
      width="50%"
      alt="Modelagem Relacional das entidades Quado e Tarefa (Mais aproximada da realidade)."/>
 
