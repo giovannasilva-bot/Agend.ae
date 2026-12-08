@@ -11,9 +11,7 @@ O Domínio de Histórico representa o registro de eventos associados aos atores 
 - **Historico**(ABC): classe abstrata base dos históricos;
 - **HCliente**(Historico): classe concreta que herda de Historico, histórico de um `Cliente`;
 - **HAdmin**(Historico): classe concreta que herda de Historico, histórico de um `Admin`;
-- **Log**(ABC): classe abstrata base dos registros;
-- **LogCliente**(Log): classe concreta que herda de Log, registro de um evento de `Cliente`;
-- **LogAdmin**(Log): classe concreta que herda de Log, registro de um evento de `Admin`;
+
 
 > Os atributos de `Log`, `LogCliente` e `LogAdmin` foram omitidos nesta modelagem.
 
@@ -25,8 +23,8 @@ O Domínio de Histórico representa o registro de eventos associados aos atores 
 Responsável por agrupar os atributos e comportamentos comuns aos históricos.
 - Classe abstrata, especializada por `HCliente` e `HAdmin`.
 - Não possui tabela própria: seus atributos comuns (`id`, `criado_em`, `ultima_edicao`) são replicados nas tabelas das classes concretas.
-- Identificado por  int`.
-
+- Identificado por  `int`.
+- `Id`: int chave primária
 ### HCliente:
 Histórico de um `Cliente`, agrupando os logs de suas ações no sistema.
 - Um `Cliente` possui um único `HCliente` e um `HCliente` está relacionado a um único `Cliente`.
