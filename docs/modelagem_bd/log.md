@@ -7,7 +7,7 @@
 
 # DER:
 
-![DER do Domínio de Log] (../assets/DER_dominio_log.png)
+![DER do Domínio de Log](../assets/DER_dominio_log.png)
 
 O DER mantém o Domínio de Log separado do Domínio de Usuário. Por isso, `CLIENTE` e `ADMIN` não aparecem como entidades neste diagrama. Os atributos `cliente_id` e `id_admin` permanecem como referências externas.
 
@@ -17,7 +17,7 @@ A especialização de `LOG` é **total e disjunta**: todo registro pertence a ex
 
 # Esquema Relacional:
 
-![Esquema Relacional do Domínio de Log](ER_dominio_log.png)
+![Esquema Relacional do Domínio de Log](../assets/ER_dominio_log.png)
 
 A especialização foi mapeada utilizando uma tabela para a superclasse `LOG` e uma tabela para cada subtipo. O atributo `id` dos subtipos é simultaneamente chave primária e chave estrangeira para `LOG`.
 
