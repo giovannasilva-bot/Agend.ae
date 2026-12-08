@@ -4,11 +4,11 @@
 
 Este grupo representa o núcleo funcional da agenda pessoal, estruturado hierarquicamente conforme o cliente organiza seus contextos, fluxos de trabalho e atividades individuais.
 
-A modelagem utiliza a classe `Banner`, definida como um *Mixin*, para compartilhar atributos comuns entre as classes concretas `Quadro` e `Tarefa`, evitando duplicação de propriedades.
+A modelagem utiliza a classe `Banner`, definida como um *Abstract*, para compartilhar atributos comuns entre as classes concretas `Quadro` e `Tarefa`, evitando duplicação de propriedades.
 
 ## 2. Classes a serem Modeladas
 
-- **Banner (Mixin):** estrutura compartilhada que fornece os atributos básicos de identificação e apresentação.
+- **Banner (Abstract):** estrutura compartilhada que fornece os atributos básicos de identificação e apresentação.
 - **Quadro (Banner):** classe concreta que herda os atributos de `Banner` e representa uma lista ou coluna de organização dentro de uma agenda.
 - **Tarefa (Banner):** classe concreta que herda os atributos de `Banner` e representa uma unidade individual de atividade.
 - **Prioridade (Enumeração):** define os níveis de urgência que podem ser atribuídos a uma tarefa.
@@ -17,7 +17,7 @@ A modelagem utiliza a classe `Banner`, definida como um *Mixin*, para compartilh
 
 ### 3.1. Banner
 
-Classe definida como *Mixin*, responsável por disponibilizar atributos compartilhados entre `Quadro` e `Tarefa`:
+Classe definida como *Abstract*, responsável por disponibilizar atributos compartilhados entre `Quadro` e `Tarefa`:
 
 - `id`: identificador único.
 - `titulo`: título do elemento.
@@ -99,7 +99,7 @@ A tarefa possui uma prioridade atribuída por meio de uma associação direciona
 classDiagram
 
     class Banner {
-        <<Mixin>>
+        <<Abstract>>
         #id: int
         #titulo: str
         #descricao: str
