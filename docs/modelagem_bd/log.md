@@ -8,11 +8,6 @@
 # DER:
 
 ![DER do Domínio de Log](../assets/DER_dominio_log.png)
-
-O DER mantém o Domínio de Log separado do Domínio de Usuário. Por isso, `CLIENTE` e `ADMIN` não aparecem como entidades neste diagrama. Os atributos `cliente_id` e `id_admin` permanecem como referências externas.
-
-A especialização de `LOG` é **total e disjunta**: todo registro pertence a exatamente um dos subtipos (`LOG_CLIENTE` ou `LOG_ADMIN`).
-
 ---
 
 # Esquema Relacional:
@@ -98,12 +93,8 @@ Representa o histórico responsável por agrupar os registros de auditoria assoc
 
 ## Relacionamentos e Cardinalidades
 
-### Especialização de Log (`ISA`)
+### Especialização de Log 
 
-- **Descrição:** a entidade `Log` reúne os atributos comuns aos registros e é especializada em `LogCliente` e `LogAdmin`.
-- **Restrições:**
-  - **Total:** todo registro de `Log` deve pertencer a uma especialização.
-  - **Disjunta:** cada registro de `Log` pertence a apenas uma especialização.
 - **Regra prática:** um evento de cliente é representado em `LogCliente`; um evento administrativo é representado em `LogAdmin`. Não existem registros genéricos sem subtipo nem registros simultaneamente dos dois subtipos.
 
 ### Relacionamento entre HCliente e LogCliente (`Registra`)
@@ -166,24 +157,10 @@ Ausência de dependência funcional transitiva e conformidade com a **2FN**.
 
 **Justificativa:** no esquema proposto, os atributos descritivos de cada registro dependem da chave primária da respectiva relação. Os dados de nível de acesso e permissão registrados em `LOG_ADMIN` representam o contexto da ação no momento em que ocorreu, conforme a finalidade de auditoria histórica descrita para o domínio.
 
-**Atenção:** a validação definitiva da 3FN deve considerar as dependências funcionais reais e a decisão de manter `nivel_acesso_nome` e `permissao_chave` como retrato histórico no log.
 
 ---
 
 # Consultas em Linguagem Natural
-
-*Desejo consultar todos os registros de ações administrativas que não foram concluídas com sucesso.*
-
-- **Tabelas utilizadas:** `LOG_ADMIN`, `LOG` e `H_ADMIN`.
-- Consulta-se `LOG`, selecionando os registros cujo atributo `status_sucesso` seja `false`.
-- Relaciona-se o resultado com `LOG_ADMIN` por meio de `LOG_ADMIN.id = LOG.id`.
-- O vínculo com `H_ADMIN` permite identificar o histórico ao qual cada registro está associado.
-
-*Desejo encontrar todas as ações administrativas classificadas com severidade CRITICO.*
-
-- **Tabelas utilizadas:** `LOG_ADMIN`, `LOG` e `H_ADMIN`.
-- Consulta-se `LOG`, filtrando os registros cujo atributo `severidade` corresponda a `CRITICO`.
-- Relaciona-se com `LOG_ADMIN` para recuperar o administrador responsável, a permissão utilizada e o alvo da ação.
 
 *Desejo saber quais ações foram realizadas por determinado administrador.*
 
@@ -198,10 +175,3 @@ Ausência de dependência funcional transitiva e conformidade com a **2FN**.
 - Consulta-se `LOG_CLIENTE`, filtrando pelos atributos `entidade_afetada` e `entidade_id`.
 - Relaciona-se com `LOG` por meio de `LOG_CLIENTE.id = LOG.id` para recuperar a data, a ação, a descrição, o IP de origem, o status e a severidade.
 
-*Desejo descobrir qual foi a última ação administrativa realizada utilizando uma permissão específica.*
-
-- **Tabelas utilizadas:** `LOG_ADMIN`, `LOG` e `H_ADMIN`.
-- Consulta-se `LOG_ADMIN`, filtrando pelo atributo `permissao_chave` correspondente à permissão desejada.
-- Relaciona-se `LOG_ADMIN` com `LOG` por meio de `id`.
-- Os registros são ordenados por `data_hora` em ordem decrescente.
-- Retorna-se o registro mais recente, permitindo identificar a ação, o administrador responsável e o resultado da operação.
