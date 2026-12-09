@@ -153,14 +153,14 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 > *Nota: A tabela abaixo contém 5 tuplas, respeitando a chave primária, a chave estrangeira e as regras de negócio definidas no esquema relacional. Os valores de `cliente_id` referenciam a tabela `Cliente` (Domínio de Usuário), e os títulos e limites de acúmulo são coerentes com os registros de `AlertaCumulativo` (Domínio de Notificação). O atributo derivado `progresso` não é armazenado.*
 
 ## `Agenda`
-> A agenda `3` foi arquivada em 2026-12-06, depois do último alerta cumulativo que recebeu. A agenda `5` pertence ao cliente `4`, inativo desde 2026-02-20, e por isso não tem atualização posterior a essa data.
+> A agenda `3` foi arquivada em 2026-12-07, depois do último alerta cumulativo que recebeu (2026-12-06). A agenda `5` pertence ao cliente `4`, inativo desde 2026-02-20, e por isso não tem atualização posterior a essa data.
 
 | id (PK) | cliente_id (FK) | titulo | descricao | cor | imagem_capa | status | limite_acumulo_alerta | data_criacao | data_atualizacao |
 | :---: | :---: | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :--- |
-| 1 | 5 | Faculdade UFCA | Disciplinas e trabalhos da graduação | #00695C | capa_faculdade.png | ATIVA | 2 | 2026-03-10 08:20:00 | 2026-11-28 17:45:00 |
-| 2 | 1 | Trabalho Easy Math | Demandas e reuniões da equipe | #8E24AA | NULL | ATIVA | 3 | 2026-01-10 09:00:00 | 2026-10-05 11:20:00 |
-| 3 | 2 | Estudos Pessoais | Cursos e leituras técnicas fora da faculdade | #0277BD | capa_estudos.jpg | ARQUIVADA | 2 | 2026-01-12 10:20:00 | 2026-12-06 10:05:00 |
-| 4 | 3 | Projeto Agend.ae | Desenvolvimento do aplicativo Agend.ae | #1565C0 | NULL | ATIVA | 5 | 2026-01-18 19:50:00 | 2026-10-08 22:10:00 |
+| 1 | 5 | Estágio | Relatórios e reuniões do estágio supervisionado | #00695C | capa_estagio.png | ATIVA | 4 | 2026-03-10 08:20:00 | 2026-11-28 17:45:00 |
+| 2 | 1 | Projeto de Extensão | Oficinas do projeto de extensão na escola | #8E24AA | NULL | ATIVA | 3 | 2026-02-15 14:20:00 | 2026-10-05 11:20:00 |
+| 3 | 2 | Viagem de férias | Reservas, documentos e roteiro | #0277BD | capa_viagem.jpg | ARQUIVADA | 2 | 2026-01-12 10:20:00 | 2026-12-07 10:05:00 |
+| 4 | 3 | Faculdade | Disciplinas e trabalhos da graduação | #1565C0 | NULL | ATIVA | 5 | 2026-01-18 19:50:00 | 2026-10-08 22:10:00 |
 | 5 | 4 | Leituras | Livros para ler ao longo do ano | #6D4C41 | NULL | ATIVA | 1 | 2026-02-10 12:00:00 | NULL |
 ----
 ## Quadro e Tarefa
