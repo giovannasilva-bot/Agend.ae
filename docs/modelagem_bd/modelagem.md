@@ -162,3 +162,112 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 | 10 | 9 | 1 | Aprovar artes da Black Friday | Revisar banners antes do disparo das campanhas | #EC4899 | ALTA | false | 2026-12-09 14:00:00 | 2026-11-11 10:00:00 | 2026-12-04 15:50:00 |
 
 ---
+ <br>
+
+## Domínio de Histórico 
+
+### 1. Resumo para Apresentação
+
+* **Objetivo do Domínio:** Arquivar de forma imutável as ações realizadas pelos atores da plataforma **Agend.ae**, mantendo históricos independentes para os usuários finais e para a equipe de gestão.
+* **Tipos de Histórico:**
+  * **`HCliente`:** Histórico de um `Cliente`, agrupando os logs (`LogCliente`) das suas ações no aplicativo.
+  * **`HAdmin`:** Histórico de um `Admin`, agrupando os logs de auditoria (`LogAdmin`) das suas ações administrativas. Sobrevive à remoção do `Admin`.
+* **Principais Relacionamentos:**
+  * `Cliente` **(1,1)** $\leftrightarrow$ **(1,1)** `HCliente`: Todo cliente possui exatamente um histórico, e todo histórico pertence a exatamente um cliente.
+  * `HCliente` **(1,1)** $\leftrightarrow$ **(0,N)** `LogCliente`: Um histórico de cliente pode existir sem logs, mas todo log pertence a exatamente um histórico.
+  * `Admin` **(1,1)** $\leftrightarrow$ **(0,1)** `HAdmin`: Todo administrador possui exatamente um histórico, mas um histórico pode existir sem administrador (`Admin` removido).
+  * `HAdmin` **(1,1)** $\leftrightarrow$ **(0,N)** `LogAdmin`: Um histórico de administrador pode existir sem logs, mas todo log pertence a exatamente um histórico.
+* **Regras de Negócio e Integridade:**
+  * **Imutabilidade:** Logs são append-only. A aplicação só cria e consulta logs, nunca altera nem exclui.
+  * **Exclusão de `Cliente`:** Remove em cascata o `HCliente` e seus `LogCliente` (`ON DELETE CASCADE`).
+  * **Exclusão de `Admin`:** Preserva o `HAdmin`, e `admin_id` passa a nulo (`ON DELETE SET NULL`). Os logs nunca são removidos em cascata (`ON DELETE RESTRICT`).
+  * **Unicidade:** `cliente_id` em `HCliente` e `admin_id` em `HAdmin` são únicos, garantindo o 1:1.
+  * **Atributo Derivado:** `admin_existe` existe apenas no DER (nível conceitual), sendo calculado a partir de `admin_id` (`admin_id` nulo = `Admin` removido).
+  * **Controle de Acesso:** Apenas `Admins` com nível ANALISTA ou superior (permissão `historico.consultar_por_id`) consultam `HAdmin` e `LogAdmin`.
+* **Normalização:** O domínio atende às **1FN, 2FN e 3FN** (atributos atômicos, chaves primárias simples e ausência de dependências parciais ou transitivas).
+
+---
+
+### 2. Amostra Mínima de Dados
+
+> *Nota: Todas as tabelas abaixo contêm entre 5 e 10 tuplas, respeitando as chaves primárias, estrangeiras e restrições de unicidade definidas no esquema relacional. `Cliente` e `Admin` pertencem ao domínio de Usuário (apenas `id` e `email` são mostrados). Os atributos de `LogCliente` e `LogAdmin` são ilustrativos, pois ainda não foram definidos no modelo.*
+
+## `Cliente` (Referência — Domínio de Usuário)
+| id | email |
+| :---: | :--- |
+| 1 | ana.silva@email.com |
+| 2 | bruno.souza@email.com |
+| 3 | carla.mendes@email.com |
+| 4 | diego.lima@email.com |
+| 5 | eduarda.rocha@email.com |
+| 6 | felipe.costa@email.com |
+
+---
+
+## `Admin` (Referência — Domínio de Usuário)
+| id | email |
+| :---: | :--- |
+| 1 | marcos.master@agend.ae |
+| 2 | juliana.analista@agend.ae |
+| 3 | rafael.analista@agend.ae |
+| 4 | beatriz.leitor@agend.ae |
+| 5 | lucas.suporte@agend.ae |
+| 6 | camila.auditor@agend.ae |
+
+---
+
+## `HCliente`
+| id (PK) | cliente_id (FK) | criado_em | ultima_edicao |
+| :---: | :---: | :--- | :--- |
+| 1 | 1 | 2026-01-10 08:30:00 | 2026-02-15 14:20:00 |
+| 2 | 2 | 2026-01-12 10:15:00 | 2026-01-12 10:30:00 |
+| 3 | 3 | 2026-01-18 19:45:00 | 2026-03-01 09:10:00 |
+| 4 | 4 | 2026-02-02 11:00:00 | 2026-02-20 16:40:00 |
+| 5 | 5 | 2026-02-14 15:22:00 | NULL |
+| 6 | 6 | 2026-03-05 09:05:00 | 2026-03-10 18:00:00 |
+
+---
+
+## `LogCliente`
+| id (PK) | hcliente_id (FK) | acao | data_hora |
+| :---: | :---: | :--- | :--- |
+| 1 | 1 | CRIAR_AGENDA | 2026-01-10 09:00:00 |
+| 2 | 1 | EDITAR_PERFIL | 2026-02-15 14:20:00 |
+| 3 | 2 | CRIAR_TAREFA | 2026-01-12 10:30:00 |
+| 4 | 3 | CRIAR_QUADRO | 2026-01-18 20:00:00 |
+| 5 | 3 | EDITAR_PERFIL | 2026-03-01 09:10:00 |
+| 6 | 4 | CONTA_INATIVADA | 2026-02-20 16:40:00 |
+| 7 | 6 | CRIAR_LEMBRETE | 2026-03-05 09:30:00 |
+| 8 | 6 | EDITAR_PERFIL | 2026-03-10 18:00:00 |
+
+---
+
+## `HAdmin`
+> Os históricos `7` e `8` pertencem a Admins já removidos (`admin_id` nulo, ou seja, `admin_existe` derivado = falso).
+
+| id (PK) | admin_id (FK) | criado_em | ultima_edicao |
+| :---: | :---: | :--- | :--- |
+| 1 | 1 | 2025-11-01 09:00:00 | 2026-03-01 15:00:00 |
+| 2 | 2 | 2025-11-15 10:30:00 | 2026-02-20 16:40:00 |
+| 3 | 3 | 2025-12-01 14:00:00 | 2026-03-14 09:10:00 |
+| 4 | 4 | 2026-01-20 08:45:00 | 2026-03-12 15:55:00 |
+| 5 | 5 | 2026-02-01 13:10:00 | NULL |
+| 6 | 6 | 2026-02-15 09:30:00 | NULL |
+| 7 | NULL | 2025-10-01 08:00:00 | 2025-12-01 14:00:00 |
+| 8 | NULL | 2025-10-15 08:00:00 | 2026-01-25 10:00:00 |
+
+---
+
+## `LogAdmin`
+> `admin_email` e `nivel_acesso_nome` são cópias do momento do evento, para que o log continue legível se o Admin for removido ou o nível de acesso mudar.
+
+| id (PK) | hadmin_id (FK) | admin_email | nivel_acesso_nome | permissao_chave | data_hora |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| 1 | 1 | marcos.master@agend.ae | MASTER | `admin.criar` | 2026-02-01 13:10:00 |
+| 2 | 1 | marcos.master@agend.ae | MASTER | `admin.criar` | 2026-02-15 09:30:00 |
+| 3 | 1 | marcos.master@agend.ae | MASTER | `admin.suspender` | 2026-03-01 15:00:00 |
+| 4 | 2 | juliana.analista@agend.ae | ANALISTA | `cliente.inativar` | 2026-02-20 16:40:00 |
+| 5 | 3 | rafael.analista@agend.ae | ANALISTA | `historico.consultar_por_id` | 2026-03-14 09:10:00 |
+| 6 | 4 | beatriz.leitor@agend.ae | LEITOR | `metricas.visualizar` | 2026-03-12 15:55:00 |
+| 7 | 7 | ex.master@agend.ae | MASTER | `admin.criar` | 2025-12-01 14:00:00 |
+| 8 | 8 | ex.analista@agend.ae | ANALISTA | `cliente.inativar` | 2026-01-25 10:00:00 |
