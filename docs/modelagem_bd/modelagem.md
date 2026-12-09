@@ -390,6 +390,9 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 
 # Domínio de Log (Agend.ae)
 
+
+[Arquivo detalhado:](./log.md)
+
 ## 1. Resumo para Apresentação
 
 * **Objetivo do Domínio:** Registrar, organizar e preservar eventos do sistema para fins de auditoria, rastreabilidade e segurança na plataforma **Agend.ae**, separando os registros de ações dos clientes das ações administrativas.
