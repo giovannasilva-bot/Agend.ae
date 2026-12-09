@@ -4,10 +4,37 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 
 ---
 
+<br>
+
+# Requisitos:
+| ID       | Descrição |
+| ---- | ---- |
+| **RF01** | O sistema deve permitir o cadastro de novos clientes|
+| **RF02** | O sistema deve permitir o cadastro de novos admins|
+| **RF03** | O sistema deve permitir a autenticação de um usuário (admin ou cliente)|
+| **RF04** | O sistema deve permitir a criação de agendas por um cliente|
+| **RF05** | O sistema deve permitir a criação de quadros associados a uma agenda por um cliente|
+| **RF06** | O sistema deve permitir a criação de tarefas associadas a um quadro por um cliente|
+| **RF07** | O sistema deve permitir a definição de prioridade de uma tarefa por um cliente|
+| **RF08** | O sistema deve permitir a definição do prazo de conclusão de uma tarefa por um cliente |
+| **RF09** | O sistema deve disparar alertas automáticos sempre que uma tarefa tem prazo estourado |
+| **RF10** | O sistema deve disparar alertas automáticos sempre a quantidade de tarefas atrasadas ultrapassar o limite definido pela agenda |
+| **RF11** | O sistema deve permitir que o usuário consulte suas informações por filtros |
+| **RF12** | O sistema deve disparar alertas de monitoramento a admins específicos sempre que uma funcionalidade sensível for executada |
+| **RF13** | O sistema deve permitir a alteração do nível de acesso de um admin por outro admin com o nível de acesso necessário |
+| **RF14** | O sistema deve permitir a inativação de um admin por outro admin com o nível de acesso necessário |
+| **RF15** | O sistema deve permitir a consulta dos históricos de outros admins por um admin com nível de acesso necessário |
+| **RF16** | O sistema deve permitir a criação de níveis de acesso conforme a necessidade dos admins |
+| **RF17** | O sistema deve permitir a consulta de métricas da plataforma por admins com acesso necessário |
+| **RNF01** | O sistema deve garantir a confidencialidade e integridade dos dados dos usuários, exigindo autenticação válida para acesso a rotas privadas. |
+| **RNF02** | O sistema deve garantir a segurança do acesso de usuarios com criptografia para dados sensíveis. |
+| **RNF03** | O sistema deve garantir a autorização estrita nas operações administrativas, validando as permissões do cargo no servidor antes de executar qualquer função sensível. |
+
+
+<br>
+<br>
 
 # Entidades
-
-
 
 <!-- Encaixem a modelagem de vocês neste arquivo -->
 
