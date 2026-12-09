@@ -3,8 +3,13 @@
 Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo todas as entidades do sistema, suas particularidades, relacionamentos e restrições de integridade. Reúne também o diagrama entidade-relacionamento, o esquema relacional completo, a análise de normalização e exemplos de consultas em linguagem natural.
 
 ---
+## DER (Modelo Entidade-Relacionamento)
+![DER geral do Agend.ae](../assets/DER_geral.png)
 
-<br>
+---
+## Esquema Relacional
+![Esquema relacional geral do Agend.ae](../assets/ER_geral.png)
+---
 
 # Requisitos:
 | ID       | Descrição |
