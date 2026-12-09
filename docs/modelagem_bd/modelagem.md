@@ -39,6 +39,7 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 <!-- Encaixem a modelagem de vocês neste arquivo -->
 
 ## Domínio de Usuário (Agend.ae)
+##### [Arquivo detalhado](./usuario.md)
 
 ### Resumo
 
@@ -122,6 +123,7 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 
 ----
 ## Domínio de Agenda
+##### [Arquivo detalhado](./agenda.md)
 
 ### 1. Resumo para Apresentação
 
@@ -162,6 +164,7 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 | 5 | 4 | Leituras | Livros para ler ao longo do ano | #6D4C41 | NULL | ATIVA | 1 | 2026-02-10 12:00:00 | NULL |
 ----
 ## Quadro e Tarefa
+##### [Arquivo detalhado](./quadro_e_tarefa.md)
 
 **Visão geral**
 Os Quadros organizam as Tarefas dentro de uma Agenda. Cada Agenda tem um ou mais Quadros, e cada Quadro tem zero ou várias Tarefas.
@@ -176,7 +179,7 @@ Possui título, descrição, cor, ordem, prazo e estado de conclusão. A priorid
 Chaves primárias identificam os registros e chaves estrangeiras os relacionam. As exclusões ocorrem em cascata.
 
 ---
-## Consultas em Linguagem Natural
+### Consultas em Linguagem Natural
 
 **Simples**
 - Listar os quadros de uma agenda, na ordem definida.
@@ -196,9 +199,9 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 - Calcular o percentual de tarefas concluídas em cada quadro que possua tarefas.
 
 ---
-## Amostra mínima de dados
+### Amostra mínima de dados
 
-## `Quadro`
+#### `Quadro`
 | id (PK) | agenda_id (FK) | ordem | titulo | descricao | data_criacao | data_atualizacao |
 | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
 | 1 | 1 | 1 | Backlog | Tarefas mapeadas aguardando priorização | 2026-10-01 08:00:00 | 2026-10-01 08:00:00 |
@@ -212,7 +215,7 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 
 ---
 
-## `Tarefa`
+#### `Tarefa`
 | id (PK) | quadro_id (FK) | ordem | titulo | descricao | cor | prioridade | concluida | data_limite | data_criacao | data_atualizacao |
 | :---: | :---: | :---: | :--- | :--- | :---: | :---: | :---: | :--- | :--- | :--- |
 | 1 | 1 | 1 | Modelar banco de dados | Criar diagrama ER e script DDL inicial | #3B82F6 | ALTA | true | 2026-12-01 08:00:00 | 2026-10-01 09:00:00 | 2026-10-09 15:40:00 |
@@ -229,7 +232,8 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 ---
  <br>
 
-## Domínio de Histórico 
+## Domínio de Histórico
+##### [Arquivo detalhado](./notificacao.md)
 
 ### 1. Resumo para Apresentação
 
