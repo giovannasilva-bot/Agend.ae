@@ -3,11 +3,11 @@
 Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo todas as entidades do sistema, suas particularidades, relacionamentos e restrições de integridade. Reúne também o diagrama entidade-relacionamento, o esquema relacional completo, a análise de normalização e exemplos de consultas em linguagem natural.
 
 ---
-<br>
+
 
 # Entidades
 
-<br>
+
 
 <!-- Encaixem a modelagem de vocês neste arquivo -->
 
@@ -93,6 +93,46 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 | 3 | 6 |
 
 
+----
+## Domínio de Agenda
+
+### 1. Resumo para Apresentação
+
+* **Objetivo do Domínio:** Organizar a rotina de cada cliente da plataforma **Agend.ae** em grandes grupos de atividades (como *Faculdade*, *Trabalho* ou *Estudos*), reunindo os quadros e as tarefas de cada grupo e definindo quando o acúmulo de tarefas vencidas deve gerar um alerta.
+* **Entidades e Tipos do Domínio:**
+  * **`Agenda`:** Única entidade persistida do domínio. Pertence a um `Cliente`, agrupa `Quadros` e guarda o limite de tarefas vencidas que dispara um `AlertaCumulativo`.
+  * **`Banner`:** Classe abstrata que fornece os atributos visuais (`titulo`, `descricao`, `cor` e `imagem_capa`). Não vira tabela: seus atributos são replicados em `Agenda` (uma tabela por classe concreta).
+  * **`StatusAgenda`:** Enumeração que define os valores aceitos pelo atributo `status` (`ATIVA` ou `ARQUIVADA`). Não vira tabela.
+  * **`ObservadorAgenda`:** Interface do padrão *Observer* que avisa o sistema quando o limite de acúmulo é atingido. Representa comportamento, e não dado, por isso não é persistida.
+* **Principais Relacionamentos:**
+  * `Cliente` **(0,N)** $\leftrightarrow$ **(1,1)** `Agenda`: Um cliente pode ter zero ou várias agendas, e toda agenda pertence a exatamente um cliente.
+  * `Agenda` **(1,N)** $\leftrightarrow$ **(1,1)** `Quadro`: Toda agenda nasce com pelo menos um quadro padrão, e todo quadro pertence a exatamente uma agenda.
+  * `Agenda` **(0,N)** $\leftrightarrow$ **(1,1)** `AlertaCumulativo`: Uma agenda pode gerar zero ou vários alertas de acúmulo ao longo do tempo, e todo alerta cumulativo pertence a exatamente uma agenda.
+* **Regras de Negócio e Integridade:**
+  * **Valores Permitidos:** `status` aceita apenas `ATIVA` ou `ARQUIVADA` (padrão `ATIVA`), `limite_acumulo_alerta` deve ser maior que zero e `cor` deve estar em formato hexadecimal (ex.: `#1565C0`).
+  * **Campos Opcionais:** Apenas `imagem_capa` e `data_atualizacao` aceitam valor nulo.
+  * **Limite de Acúmulo:** Quando a quantidade de tarefas vencidas de uma agenda ativa atinge o seu `limite_acumulo_alerta`, o sistema registra um `AlertaCumulativo` para ela.
+  * **Agenda Arquivada:** Com `status` = `ARQUIVADA`, a agenda fica somente leitura: seus quadros não podem ser alterados e novos alertas de acúmulo deixam de ser gerados até que ela seja reativada.
+  * **Atributo Derivado:** O `progresso` (percentual de tarefas concluídas) existe apenas no DER (nível conceitual), sendo calculado em tempo de execução a partir das tarefas dos quadros da agenda.
+  * **Exclusão em Cascata:** A exclusão de um `Cliente` remove as suas agendas, e a exclusão de uma `Agenda` remove os seus quadros (com as tarefas) e os seus alertas cumulativos (`ON DELETE CASCADE`).
+* **Normalização:** O domínio atende às **1FN, 2FN e 3FN** (atributos atômicos, chave primária simples e dados do cliente obtidos apenas pela chave estrangeira `cliente_id`, sem dependências parciais ou transitivas).
+
+---
+
+### 2. Amostra Mínima de Dados
+
+> *Nota: A tabela abaixo contém 5 tuplas, respeitando a chave primária, a chave estrangeira e as regras de negócio definidas no esquema relacional. Os valores de `cliente_id` referenciam a tabela `Cliente` (Domínio de Usuário), e os títulos e limites de acúmulo são coerentes com os registros de `AlertaCumulativo` (Domínio de Notificação). O atributo derivado `progresso` não é armazenado.*
+
+## `Agenda`
+> A agenda `3` foi arquivada em 2026-12-06, depois do último alerta cumulativo que recebeu. A agenda `5` pertence ao cliente `4`, inativo desde 2026-02-20, e por isso não tem atualização posterior a essa data.
+
+| id (PK) | cliente_id (FK) | titulo | descricao | cor | imagem_capa | status | limite_acumulo_alerta | data_criacao | data_atualizacao |
+| :---: | :---: | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :--- |
+| 1 | 5 | Faculdade UFCA | Disciplinas e trabalhos da graduação | #00695C | capa_faculdade.png | ATIVA | 2 | 2026-03-10 08:20:00 | 2026-11-28 17:45:00 |
+| 2 | 1 | Trabalho Easy Math | Demandas e reuniões da equipe | #8E24AA | NULL | ATIVA | 3 | 2026-01-10 09:00:00 | 2026-10-05 11:20:00 |
+| 3 | 2 | Estudos Pessoais | Cursos e leituras técnicas fora da faculdade | #0277BD | capa_estudos.jpg | ARQUIVADA | 2 | 2026-01-12 10:20:00 | 2026-12-06 10:05:00 |
+| 4 | 3 | Projeto Agend.ae | Desenvolvimento do aplicativo Agend.ae | #1565C0 | NULL | ATIVA | 5 | 2026-01-18 19:50:00 | 2026-10-08 22:10:00 |
+| 5 | 4 | Leituras | Livros para ler ao longo do ano | #6D4C41 | NULL | ATIVA | 1 | 2026-02-10 12:00:00 | NULL |
 ----
 ## Quadro e Tarefa
 
