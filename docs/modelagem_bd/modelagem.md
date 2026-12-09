@@ -34,12 +34,12 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 ### `Cliente`
 | id (PK) | email | nome | imagem_perfil | data_criacao | data_atualizacao | senha_hash | ativo | data_nascimento |
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
-| 1 | ana.silva@email.com | Ana Clara Silva | `https://cdn.agend.ae/av/1.png` | 2026-01-10 08:30:00 | 2026-02-15 14:20:00 | `$2b$10$a1b2c3d4e5f6g7h8i9j0` | true | 1998-05-14 |
+| 1 | ana.silva@email.com | Ana Clara Silva | clara.png | 2026-01-10 08:30:00 | 2026-02-15 14:20:00 | `$2b$10$a1b2c3d4e5f6g7h8i9j0` | true | 1998-05-14 |
 | 2 | bruno.souza@email.com | Bruno Souza | `NULL` | 2026-01-12 10:15:00 | `NULL` | `$2b$10$k1l2m3n4o5p6q7r8s9t0` | true | 1995-11-22 |
-| 3 | carla.mendes@email.com | Carla Mendes | `https://cdn.agend.ae/av/3.png` | 2026-01-18 19:45:00 | 2026-03-01 09:10:00 | `$2b$10$u1v2w3x4y5z6a7b8c9d0` | true | 2001-03-08 |
+| 3 | carla.mendes@email.com | Carla Mendes | mendes.png | 2026-01-18 19:45:00 | 2026-03-01 09:10:00 | `$2b$10$u1v2w3x4y5z6a7b8c9d0` | true | 2001-03-08 |
 | 4 | diego.lima@email.com | Diego Lima | `NULL` | 2026-02-02 11:00:00 | 2026-02-20 16:40:00 | `$2b$10$e1f2g3h4i5j6k7l8m9n0` | false | 1990-07-30 |
-| 5 | eduarda.rocha@email.com | Eduarda Rocha | `https://cdn.agend.ae/av/5.png` | 2026-02-14 15:22:00 | `NULL` | `$2b$10$o1p2q3r4s5t6u7v8w9x0` | true | 2003-09-19 |
-| 6 | felipe.costa@email.com | Felipe Costa | `https://cdn.agend.ae/av/6.png` | 2026-03-05 09:05:00 | 2026-03-10 18:00:00 | `$2b$10$y1z2a3b4c5d6e7f8g9h0` | true | 1987-12-03 |
+| 5 | eduarda.rocha@email.com | Eduarda Rocha | duda.png | 2026-02-14 15:22:00 | `NULL` | `$2b$10$o1p2q3r4s5t6u7v8w9x0` | true | 2003-09-19 |
+| 6 | felipe.costa@email.com | Felipe Costa | felipe.png | 2026-03-05 09:05:00 | 2026-03-10 18:00:00 | `$2b$10$y1z2a3b4c5d6e7f8g9h0` | true | 1987-12-03 |
 
 ---
 
@@ -69,12 +69,12 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 ### `Admin`
 | id (PK) | email | nome | imagem_perfil | data_criacao | data_atualizacao | senha_hash | ativo | ultimo_acesso | nivel_acesso_id (FK) |
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :---: |
-| 1 | marcos.master@agend.ae | Marcos Oliveira | `https://cdn.agend.ae/adm/1.png` | 2025-11-01 09:00:00 | 2026-01-05 10:00:00 | `$2b$12$adm1hash9988776655` | true | 2026-03-15 14:30:00 | 3 |
-| 2 | juliana.analista@agend.ae | Juliana Ferreira | `https://cdn.agend.ae/adm/2.png` | 2025-11-15 10:30:00 | `NULL` | `$2b$12$adm2hash1122334455` | true | 2026-03-14 17:45:00 | 2 |
+| 1 | marcos.master@agend.ae | Marcos Oliveira | marc.png | 2025-11-01 09:00:00 | 2026-01-05 10:00:00 | `$2b$12$adm1hash9988776655` | true | 2026-03-15 14:30:00 | 3 |
+| 2 | juliana.analista@agend.ae | Juliana Ferreira | ju.png | 2025-11-15 10:30:00 | `NULL` | `$2b$12$adm2hash1122334455` | true | 2026-03-14 17:45:00 | 2 |
 | 3 | rafael.analista@agend.ae | Rafael Santos | `NULL` | 2025-12-01 14:00:00 | 2026-02-10 11:20:00 | `$2b$12$adm3hash6677889900` | true | 2026-03-14 09:15:00 | 2 |
-| 4 | beatriz.leitor@agend.ae | Beatriz Almeida | `https://cdn.agend.ae/adm/4.png` | 2026-01-20 08:45:00 | `NULL` | `$2b$12$adm4hash5544332211` | true | 2026-03-12 16:00:00 | 1 |
+| 4 | beatriz.leitor@agend.ae | Beatriz Almeida | rafael.png | 2026-01-20 08:45:00 | `NULL` | `$2b$12$adm4hash5544332211` | true | 2026-03-12 16:00:00 | 1 |
 | 5 | lucas.suporte@agend.ae | Lucas Pereira | `NULL` | 2026-02-01 13:10:00 | 2026-03-01 15:00:00 | `$2b$12$adm5hash0099887766` | false | 2026-02-28 18:20:00 | 4 |
-| 6 | camila.auditor@agend.ae | Camila Nunes | `https://cdn.agend.ae/adm/6.png` | 2026-02-15 09:30:00 | `NULL` | `$2b$12$adm6hash3344556677` | true | `NULL` | 5 |
+| 6 | camila.auditor@agend.ae | Camila Nunes | mila.png | 2026-02-15 09:30:00 | `NULL` | `$2b$12$adm6hash3344556677` | true | `NULL` | 5 |
 
 ---
 
