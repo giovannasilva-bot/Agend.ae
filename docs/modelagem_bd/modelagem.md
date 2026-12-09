@@ -337,97 +337,79 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 | 7 | 7 | ex.master@agend.ae | MASTER | `admin.criar` | 2025-12-01 14:00:00 |
 | 8 | 8 | ex.analista@agend.ae | ANALISTA | `cliente.inativar` | 2026-01-25 10:00:00 |
 
-## Domínio de Notificação
+## Domínio de Notificação (Agend.ae)
 
-### 1. Resumo para Apresentação
+### Resumo
 
-- **Objetivo do Domínio:** Gerenciar o disparo, o armazenamento e o acompanhamento de avisos enviados aos usuários finais (clientes) e à equipe administrativa da plataforma **Agend.ae**, garantindo entrega contextualizada por prazo, atraso, acúmulo de pendências e eventos críticos de sistema.
+- **Objetivo do Domínio:** Gerenciar o disparo, o armazenamento e o acompanhamento de comunicações automáticas e programadas enviadas aos usuários finais (`Cliente`) e à equipe administrativa (`Admin`) da plataforma **Agend.ae**, garantindo avisos proativos sobre prazos, atrasos, acúmulo de pendências e auditoria de ações críticas.
 - **Tipos de Notificação (Entidades Concretas):**
-  - **`AlertaNormal`:** Aviso individual gerado quando uma `Tarefa` ultrapassa o prazo estipulado sem conclusão.
-  - **`AlertaCumulativo`:** Resumo periódico que agrupa a quantidade de tarefas pendentes em uma `Agenda` específica.
-  - **`Lembrete`:** Aviso preventivo programado com antecedência de `1` a `24` horas antes do vencimento de uma `Tarefa`.
-  - **`AlertaMonitoramento`:** Alerta técnico ou de segurança vinculado a uma `Permissao` e direcionado aos administradores (`Admin`), contendo nível de prioridade (`BAIXA`, `MEDIA` ou `ALTA`).
-  - **`MensagemMonitoramento`:** Entidade fraca que registra o histórico cronológico de mensagens disparadas dentro de um `AlertaMonitoramento`.
-- **Principais Relacionamentos:**
-  - `Tarefa` **(1,1)** $\leftrightarrow$ **(0,1)** `AlertaNormal`: Uma tarefa pode gerar no máximo um alerta de atraso, e todo alerta normal pertence a uma única tarefa.
-  - `Agenda` **(1,1)** $\leftrightarrow$ **(0,N)** `AlertaCumulativo`: Uma agenda pode acumular vários alertas periódicos ao longo do tempo, e todo alerta cumulativo pertence a uma única agenda.
-  - `Tarefa` **(1,1)** $\leftrightarrow$ **(0,1)** `Lembrete`: Uma tarefa pode ter um lembrete antecipado configurado, e todo lembrete pertence a uma única tarefa.
-  - `Permissao` **(1,1)** $\leftrightarrow$ **(1,1)** `AlertaMonitoramento`: Cada alerta de monitoramento está associado a uma permissão específica do sistema.
-  - `Admin` **(0,N)** $\leftrightarrow$ **(0,N)** `AlertaMonitoramento`: Relacionamento N:N materializado pela tabela associativa **`Admin_AlertaMonitoramento`**, permitindo que vários administradores acompanhem o mesmo alerta e vice-versa.
-  - `AlertaMonitoramento` **(1,1)** $\leftrightarrow$ **(0,N)** `MensagemMonitoramento`: Um alerta de monitoramento possui zero ou muitas mensagens disparadas, e cada mensagem depende existencialmente do alerta pai.
+  - **`AlertaNormal`:** Aviso automático individual gerado quando uma `Tarefa` ultrapassa o prazo estipulado sem conclusão.
+  - **`AlertaCumulativo`:** Aviso automático disparado quando o volume de tarefas pendentes de uma `Agenda` atinge o limite configurado pelo cliente (`limite_acumulo_alerta`).
+  - **`Lembrete`:** Notificação personalizada programada pelo próprio cliente com antecedência de `1` a `24` horas antes do vencimento de uma `Tarefa`.
+  - **`AlertaMonitoramento`:** Regra de vigilância configurada para acompanhar a execução de uma `Permissao` administrativa sensível.
+  - **`MensagemMonitoramento`:** Entidade fraca vinculada ao `AlertaMonitoramento` que registra cada ocorrência disparada sempre que uma permissão monitorada é executada e registrada no `LogAdmin`.
+- **Principais Relacionamentos (Notação DER `(mín, máx)`):**
+  - `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `AlertaNormal`: Uma tarefa pode gerar no máximo um alerta de atraso, e todo alerta normal pertence a uma única tarefa.
+  - `Agenda` **(0,N)** $\leftrightarrow$ **(1,1)** `AlertaCumulativo`: Uma agenda pode acumular vários alertas cumulativos ao longo do tempo, e todo alerta cumulativo pertence a uma única agenda.
+  - `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `Lembrete`: Uma tarefa pode possuir no máximo um lembrete antecipado, e todo lembrete pertence a uma única tarefa.
+  - `Permissao` **(0,1)** $\leftrightarrow$ **(1,1)** `AlertaMonitoramento`: Uma permissão pode possuir no máximo uma regra de monitoramento, e cada alerta de monitoramento vigia uma única permissão.
+  - `Admin` **(0,N)** $\leftrightarrow$ **(0,N)** `AlertaMonitoramento`: Relacionamento muitos-para-muitos resolvido no modelo relacional pela tabela associativa `Admin_AlertaMonitoramento`, definindo quais administradores recebem os avisos de cada monitoramento.
+  - `AlertaMonitoramento` **(0,N)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Relacionamento identificador em que um alerta de monitoramento dispara zero ou várias mensagens ao longo do tempo, e cada mensagem pertence obrigatoriamente a um alerta pai.
+  - `LogAdmin` **(0,1)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Cada registro de auditoria pode originar no máximo uma mensagem de monitoramento, e toda mensagem está vinculada a exatamente um log.
 - **Regras de Negócio e Integridade:**
-  - **Materialização Concreta:** As subclasses de notificação foram materializadas em tabelas próprias para eliminar colunas esparsas (`NULL`) e preservar chaves estrangeiras específicas por contexto (`Tarefa`, `Agenda` e `Permissao`).
-  - **Janela de Antecedência (`Lembrete`):** O atributo `antecedencia_horas` aceita apenas valores inteiros entre `1` e `24` (`CHECK (antecedencia_horas BETWEEN 1 AND 24)`).
-  - **Contagem Positiva (`AlertaCumulativo`):** O atributo `quantidade_tarefas` deve ser estritamente maior que zero (`CHECK (quantidade_tarefas > 0)`).
-  - **Prioridade Restrita (`AlertaMonitoramento`):** O atributo `prioridade` aceita apenas os valores do domínio `('BAIXA', 'MEDIA', 'ALTA')`.
-  - **Exclusão em Cascata na Entidade Fraca:** A remoção de um `AlertaMonitoramento` exclui automaticamente todas as suas `MensagemMonitoramento` vinculadas (`ON DELETE CASCADE`), mas preserva os registros de auditoria (`LogAdmin` com `ON DELETE SET NULL`).
-- **Normalização:** O domínio atende às **1FN, 2FN e 3FN** (atributos atômicos, ausência de dependências parciais nas chaves simples e compostas e eliminação de dependências transitivas ao referenciar `Tarefa`, `Agenda`, `Permissao` e `Admin` apenas por chaves estrangeiras).
+  - **Materialização Concreta:** As abstrações da camada de aplicação (`Notificacao` e `Alerta`) foram materializadas diretamente nas 5 entidades concretas para evitar tabelas genéricas vazias e colunas nulas.
+  - **Unicidade de Vínculos `1:0..1`:** As chaves estrangeiras `tarefa_id` (em `AlertaNormal` e `Lembrete`), `permissao_id` (em `AlertaMonitoramento`) e `log_id` (em `MensagemMonitoramento`) possuem restrição `UNIQUE`, impedindo duplicidade de registros para o mesmo evento.
+  - **Janela de Antecedência (`Lembrete`):** O atributo `antecedencia_horas` admite apenas valores inteiros no intervalo de `1` a `24` horas antes do horário da tarefa.
+  - **Dependência de Existência e Cascata:** A exclusão de uma `Tarefa`, `Agenda` ou `AlertaMonitoramento` propaga-se em cascata (`ON DELETE CASCADE`) para seus dependentes, garantindo que nenhuma `MensagemMonitoramento` exista sem o alerta de monitoramento pai.
+  - **Normalização:** O domínio atende integralmente às **1FN, 2FN e 3FN** (atributos atômicos, ausência de dependências parciais inclusive na chave composta de `Admin_AlertaMonitoramento` e eliminação de dependências transitivas).
+
+### Amostra Mínima de Dados
+
+### `AlertaNormal`
+| id (PK) | tarefa_id (FK) | data_envio | mensagem | lida | prioridade |
+| :---: | :---: | :--- | :--- | :---: | :---: |
+| 1 | 6 | 2026-12-08 18:05:00 | A tarefa "Validar exclusão em cascata" ultrapassou o prazo estabelecido. | false | CRITICA |
+| 2 | 2 | 2026-12-10 12:05:00 | A tarefa "Configurar autenticação JWT" está atrasada. | true | CRITICA |
+| 3 | 3 | 2026-12-12 18:15:00 | A tarefa "Criar endpoints de Quadro" venceu sem confirmação. | false | ALTA |
+| 4 | 4 | 2026-12-15 17:10:00 | A tarefa "Integrar serviço de e-mail" passou do horário limite. | true | MEDIA |
+| 5 | 5 | 2026-12-21 00:05:00 | A tarefa "Ajustar responsividade" expirou. | false | BAIXA |
 
 ---
 
-### 2. Consultas em Linguagem Natural
-
-_Desejo listar todas as mensagens de monitoramento disparadas para um determinado administrador que pertencem a alertas de monitoramento de prioridade ALTA e ainda não lidos._
-- **Tabelas utilizadas:** `MensagemMonitoramento`, `AlertaMonitoramento` e `Admin_AlertaMonitoramento`.
-- Consulta-se a tabela associativa `Admin_AlertaMonitoramento` filtrando pelo `admin_id` desejado e realiza-se a junção com `AlertaMonitoramento` (`Admin_AlertaMonitoramento.alerta_monitoramento_id = AlertaMonitoramento.id`), selecionando apenas os registros com `prioridade = 'ALTA'` e `lida = FALSE`.
-- A partir das tuplas filtradas de `AlertaMonitoramento`, realiza-se a junção com `MensagemMonitoramento` (`AlertaMonitoramento.id = MensagemMonitoramento.alerta_monitoramento_id`), retornando o histórico de mensagens disparadas (`mensagem` e `data_envio`) ordenado por `data_envio` decrescente.
-
-_Desejo consultar todas as tarefas que possuem simultaneamente um lembrete programado e um alerta normal de atraso ainda não lido._
-- **Tabelas utilizadas:** `AlertaNormal`, `Lembrete` e `Tarefa`.
-- Realiza-se a junção interna (*INNER JOIN*) entre `AlertaNormal` e `Tarefa` (`AlertaNormal.tarefa_id = Tarefa.id`) filtrando os alertas de atraso cujo atributo `lida` seja igual a `FALSE`.
-- Em seguida, realiza-se a junção interna com `Lembrete` (`Tarefa.id = Lembrete.tarefa_id`), garantindo o retorno apenas das tarefas que possuem correspondência em ambas as tabelas, juntamente com o título da tarefa, a mensagem do alerta normal, a `antecedencia_horas` do lembrete e suas respectivas datas de envio.
+### `AlertaCumulativo`
+| id (PK) | agenda_id (FK) | data_envio | mensagem | lida | prioridade | total_tarefas_acumuladas |
+| :---: | :---: | :--- | :--- | :---: | :---: | :---: |
+| 1 | 1 | 2026-12-01 12:00:00 | Sua agenda "Estágio" atingiu o limite de 4 tarefas pendentes. | false | ALTA | 5 |
+| 2 | 2 | 2026-12-02 16:45:00 | Sua agenda "Projeto de Extensão" acumulou 4 tarefas pendentes. | true | MEDIA | 4 |
+| 3 | 1 | 2026-12-04 08:30:00 | Sua agenda "Estágio" atingiu novamente o acúmulo de 6 tarefas. | false | ALTA | 6 |
+| 4 | 3 | 2026-12-06 11:20:00 | Sua agenda "Viagem de férias" atingiu o limite de 2 tarefas pendentes. | true | BAIXA | 3 |
+| 5 | 4 | 2026-12-08 09:10:00 | Sua agenda "Faculdade" acumulou 5 tarefas pendentes. | false | MEDIA | 5 |
 
 ---
 
-### 3. Amostra Mínima de Dados
-
-> *Nota: Todas as tabelas abaixo contêm entre 5 e 10 tuplas, respeitando as chaves primárias, estrangeiras, restrições de domínio e regras de negócio definidas no esquema relacional. As chaves estrangeiras referenciam registros válidos dos domínios de Tarefa/Agenda (`Tarefa`, `Agenda`) e Usuário/Acesso (`Admin`, `Permissao`, `LogAdmin`).*
-
-## `AlertaNormal`
-| id (PK) | tarefa_id (FK) | mensagem | data_envio | lida |
-| :---: | :---: | :--- | :--- | :---: |
-| 1 | 1 | A tarefa "Modelagem UML de Notificações" está atrasada. | 2026-12-01 09:00:00 | TRUE |
-| 2 | 2 | A tarefa "Revisão de Requisitos" ultrapassou o prazo final. | 2026-12-02 14:30:00 | FALSE |
-| 3 | 3 | A tarefa "Implementar Testes Unitários" encontra-se em atraso. | 2026-12-03 08:15:00 | FALSE |
-| 4 | 4 | A tarefa "Configurar CI/CD no GitHub" está pendente após o prazo. | 2026-12-04 18:00:00 | TRUE |
-| 5 | 5 | A tarefa "Normalização do Banco de Dados" está atrasada. | 2026-12-05 10:45:00 | FALSE |
+### `Lembrete`
+| id (PK) | tarefa_id (FK) | antecedencia_horas | data_envio | mensagem |
+| :---: | :---: | :---: | :--- | :--- |
+| 1 | 1 | 2 | 2026-10-10 16:00:00 | Lembrete: faltam 2 horas para "Modelar banco de dados". |
+| 2 | 2 | 1 | 2026-12-10 11:00:00 | Lembrete: falta 1 hora para "Configurar autenticação JWT". |
+| 3 | 3 | 24 | 2026-12-11 18:00:00 | Lembrete: falta 1 dia para "Criar endpoints de Quadro". |
+| 4 | 4 | 6 | 2026-12-15 11:00:00 | Lembrete: faltam 6 horas para "Integrar serviço de e-mail". |
+| 5 | 5 | 12 | 2026-12-20 11:59:00 | Lembrete: faltam 12 horas para "Ajustar responsividade". |
 
 ---
 
-## `AlertaCumulativo`
-| id (PK) | agenda_id (FK) | quantidade_tarefas | mensagem | data_envio | lida |
-| :---: | :---: | :---: | :--- | :--- | :---: |
-| 1 | 1 | 3 | Você possui 3 tarefas pendentes na agenda "Faculdade UFCA". | 2026-12-01 08:00:00 | TRUE |
-| 2 | 2 | 5 | Você possui 5 tarefas pendentes na agenda "Trabalho Easy Math". | 2026-12-02 08:00:00 | FALSE |
-| 3 | 1 | 2 | Você possui 2 tarefas pendentes na agenda "Faculdade UFCA". | 2026-12-03 08:00:00 | FALSE |
-| 4 | 3 | 4 | Você possui 4 tarefas pendentes na agenda "Estudos Pessoais". | 2026-12-04 08:00:00 | TRUE |
-| 5 | 4 | 6 | Você possui 6 tarefas pendentes na agenda "Projeto Agend.ae". | 2026-12-05 08:00:00 | FALSE |
+### `AlertaMonitoramento`
+| id (PK) | permissao_id (FK) | data_envio | mensagem | lida | prioridade |
+| :---: | :---: | :--- | :--- | :---: | :---: |
+| 1 | 4 | 2026-11-20 10:00:00 | Monitoramento ativo para execução de admin.suspender. | false | ALTA |
+| 2 | 3 | 2026-11-20 10:05:00 | Monitoramento ativo para execução de cliente.inativar. | false | ALTA |
+| 3 | 6 | 2026-11-21 14:20:00 | Monitoramento ativo para execução de permissao.gerenciar. | true | MEDIA |
+| 4 | 2 | 2026-11-22 09:40:00 | Monitoramento ativo para execução de historico.consultar_por_id. | true | BAIXA |
+| 5 | 5 | 2026-11-25 17:10:00 | Monitoramento ativo para execução de admin.criar. | false | ALTA |
 
 ---
 
-## `Lembrete`
-| id (PK) | tarefa_id (FK) | antecedencia_horas | mensagem | data_envio | lida |
-| :---: | :---: | :---: | :--- | :--- | :---: |
-| 1 | 1 | 24 | Lembrete: "Modelagem UML de Notificações" vence em 24 horas. | 2026-11-30 09:00:00 | TRUE |
-| 2 | 2 | 12 | Lembrete: "Revisão de Requisitos" vence em 12 horas. | 2026-12-02 02:30:00 | TRUE |
-| 3 | 3 | 6 | Lembrete: "Implementar Testes Unitários" vence em 6 horas. | 2026-12-03 02:15:00 | FALSE |
-| 4 | 4 | 2 | Lembrete: "Configurar CI/CD no GitHub" vence em 2 horas. | 2026-12-04 16:00:00 | TRUE |
-| 5 | 5 | 1 | Lembrete: "Normalização do Banco de Dados" vence em 1 hora. | 2026-12-05 09:45:00 | FALSE |
-
----
-
-## `AlertaMonitoramento`
-| id (PK) | permissao_id (FK) | prioridade | lida |
-| :---: | :---: | :---: | :---: |
-| 1 | 1 | ALTA | FALSE |
-| 2 | 2 | MEDIA | TRUE |
-| 3 | 1 | ALTA | FALSE |
-| 4 | 3 | BAIXA | TRUE |
-| 5 | 2 | ALTA | FALSE |
-
----
-
-## `Admin_AlertaMonitoramento`
+### `Admin_AlertaMonitoramento`
 | admin_id (PK, FK) | alerta_monitoramento_id (PK, FK) |
 | :---: | :---: |
 | 1 | 1 |
@@ -438,13 +420,11 @@ _Desejo consultar todas as tarefas que possuem simultaneamente um lembrete progr
 
 ---
 
-## `MensagemMonitoramento`
-> Entidade fraca identificada pela chave composta `(alerta_monitoramento_id, id)`. O atributo `log_admin_id` vincula opcionalmente (`0..1`) a mensagem ao registro de auditoria em `LogAdmin`.
-
-| alerta_monitoramento_id (PK, FK) | id (PK) | log_admin_id (FK) | mensagem | data_envio |
+### `MensagemMonitoramento`
+| id (PK) | alerta_monitoramento_id (FK) | log_id (FK) | data_envio | mensagem |
 | :---: | :---: | :---: | :--- | :--- |
-| 1 | 1 | 1 | Falha crítica detectada no serviço de disparo de e-mails. | 2026-12-01 10:00:00 |
-| 1 | 2 | NULL | Nova tentativa de envio falhou: timeout no servidor SMTP. | 2026-12-01 10:15:00 |
-| 2 | 1 | 4 | Uso de memória acima de 75% no container da API. | 2026-12-02 11:20:00 |
-| 3 | 1 | 3 | Tentativas consecutivas de acesso não autorizado bloqueadas. | 2026-12-03 16:40:00 |
-| 5 | 1 | 5 | Latência elevada nas consultas ao banco de dados principal. | 2026-12-05 19:10:00 |
+| 1 | 1 | 6 | 2026-12-02 11:15:00 | DISPARO: O administrador ID 1 executou admin.suspender. |
+| 2 | 2 | 7 | 2026-12-03 15:40:00 | DISPARO: O administrador ID 2 executou cliente.inativar no cliente ID 4. |
+| 3 | 1 | 8 | 2026-12-05 09:22:00 | DISPARO: Nova execução de admin.suspender registrada pelo admin ID 3. |
+| 4 | 3 | 9 | 2026-12-06 16:05:00 | DISPARO: Execução de permissao.gerenciar detectada pelo admin ID 1. |
+| 5 | 5 | 10 | 2026-12-08 10:50:00 | DISPARO: Execução de admin.criar realizada e auditada pelo admin ID 1. |
