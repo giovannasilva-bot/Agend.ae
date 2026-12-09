@@ -85,3 +85,12 @@ O desenvolvimento aplica conceitos fundamentais de POO, como:
 [Clique aqui para acessar o arquivo da modelagem](./docs/modelagem_bd/modelagem.md)
 
 ---
+### Links de Contribuição Individual da Equipe (Diários)
+- **Antônio Gabriel Sampaio:** 
+- **José Alisson Dias Da Costa:** [Clique aqui para acessar o arquivo](./docs/time/alisson.md)
+- **Maria Giovanna Siqueira da Silva:** [Clique aqui para acessar o arquivo](./docs/time/giovanna.md)
+- **Tiago Pereira da Silva:** [Clique aqui para acessar o arquivo](./docs/time/tiago.md)
+- **Vinicius Gabriel Oliveira Santos:** [Clique aqui para acessar o arquivo](./docs/time/vinicius.md)
+- **Wellington Dantas Angelo:** [Clique aqui para acessar o arquivo](./docs/time/wellington.md)
+
+---
