@@ -432,3 +432,60 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 | 3 | 1 | 8 | 2026-12-05 09:22:00 | DISPARO: Nova execução de admin.suspender registrada pelo admin ID 3. |
 | 4 | 3 | 9 | 2026-12-06 16:05:00 | DISPARO: Execução de permissao.gerenciar detectada pelo admin ID 1. |
 | 5 | 5 | 10 | 2026-12-08 10:50:00 | DISPARO: Execução de admin.criar realizada e auditada pelo admin ID 1. |
+
+
+# Domínio de Log (Agend.ae)
+
+## 1. Resumo para Apresentação
+
+* **Objetivo do Domínio:** Registrar, organizar e preservar eventos do sistema para fins de auditoria, rastreabilidade e segurança na plataforma **Agend.ae**, separando os registros de ações dos clientes das ações administrativas.
+
+* **Estrutura de Especialização (`LOG`):** A classe abstrata `LOG` centraliza os atributos comuns de auditoria (`data_hora`, `acao`, `descricao`, `ip_origem`, `status_sucesso`, `severidade`) e possui especialização **total e disjunta** em dois subtipos concretos:
+
+  * **`LOG_CLIENTE`:** Registra ações realizadas pelos clientes, identificando a entidade afetada (ex.: agenda, quadro, tarefa) e o ID do registro.
+
+  * **`LOG_ADMIN`:** Registra ações administrativas, armazenando o contexto de segurança no momento da operação (`id_admin`, `nivel_acesso_nome`, `permissao_chave` e `alvo_id`).
+
+* **Integração com Históricos:** Os registros de `LOG_CLIENTE` e `LOG_ADMIN` são vinculados respectivamente aos históricos `H_CLIENTE` e `H_ADMIN` (modelados externamente), mantendo a rastreabilidade sem acoplamento direto por e-mail.
+
+* **Principais Relacionamentos:**
+
+  * `H_CLIENTE` **(0,N)** $\leftrightarrow$ **(1,1)** `LOG_CLIENTE`: Cada log de cliente pertence obrigatoriamente a um único histórico de cliente.
+
+  * `H_ADMIN` **(0,N)** $\leftrightarrow$ **(1,1)** `LOG_ADMIN`: Cada log administrativo pertence obrigatoriamente a um único histórico administrativo.
+
+* **Regras de Negócio e Integridade:**
+
+  * **Imutabilidade e Timestamp Automático:** Registros de log não podem ser editados manualmente e têm `data_hora` gerada automaticamente em UTC.
+
+  * **Identificação por ID (sem e-mail):** Para evitar inconsistências caso o usuário altere seu e-mail, os logs referenciam apenas os IDs das entidades.
+
+  * **Políticas de Retenção Distintas:** A exclusão de um cliente remove em cascata seus registros em `LOG_CLIENTE`. Já os registros de `LOG_ADMIN` são preservados mesmo após a inativação ou remoção do administrador.
+
+  * **Normalização:** O domínio atende às **1FN, 2FN e 3FN** (atributos atômicos, chaves primárias simples e ausência de dependências parciais ou transitivas).
+
+## 2. Amostra Mínima de Dados
+
+> *Nota: As tabelas abaixo contêm 5 tuplas cada, representando os subtipos concretos `LOG_CLIENTE` e `LOG_ADMIN` com os atributos herdados da classe abstrata `LOG`, mantendo conformidade com os IDs, datas, níveis de acesso e permissões do Domínio de Usuário.*
+
+## `LOG_CLIENTE`
+
+| id (PK) | h_cliente_id (FK) | data_hora | acao | descricao | ip_origem | status_sucesso | severidade | entidade_afetada | entidade_id |
+| :---: | :---: | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :---: |
+| 1 | 1 | 2026-02-15 14:20:00 | `AGENDA_CRIAR` | Cliente criou nova agenda pessoal "Estudos 2026". | `187.45.120.14` | true | `INFO` | `AGENDA` | 101 |
+| 2 | 2 | 2026-02-18 10:30:00 | `QUADRO_CRIAR` | Cliente criou quadro "Projeto Banco de Dados". | `177.92.18.203` | true | `INFO` | `QUADRO` | 201 |
+| 3 | 3 | 2026-03-01 09:10:00 | `TAREFA_CRIAR` | Cliente cadastrou tarefa "Modelar DER" com prioridade alta. | `200.148.90.55` | true | `INFO` | `TAREFA` | 305 |
+| 4 | 4 | 2026-03-04 16:45:00 | `TAREFA_ATUALIZAR` | Falha ao atualizar prazo de tarefa inexistente ou sem permissão. | `191.33.210.88` | false | `AVISO` | `TAREFA` | 310 |
+| 5 | 5 | 2026-03-10 18:00:00 | `TAREFA_ATUALIZAR` | Cliente atualizou o prazo de conclusão da tarefa. | `179.110.42.19` | true | `INFO` | `TAREFA` | 312 |
+
+---
+
+## `LOG_ADMIN`
+
+| id (PK) | h_admin_id (FK) | id_admin | data_hora | acao | descricao | ip_origem | status_sucesso | severidade | nivel_acesso_nome | permissao_chave | alvo_id |
+| :---: | :---: | :---: | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :---: |
+| 6 | 1 | 1 | 2026-02-15 09:30:00 | `ADMIN_CRIAR` | Cadastro de novo administrador com perfil AUDITOR. | `10.0.1.15` | true | `ALTA` | `MASTER` | `admin.criar` | 6 |
+| 7 | 2 | 2 | 2026-02-20 16:40:00 | `CLIENTE_INATIVAR` | Conta de cliente inativada por violação dos termos de uso. | `10.0.1.22` | true | `ALTA` | `ANALISTA` | `cliente.inativar` | 4 |
+| 8 | 6 | 1 | 2026-03-01 15:00:00 | `ADMIN_SUSPENDER` | Acesso do administrador suspenso e conta inativada. | `10.0.1.15` | true | `CRITICA` | `MASTER` | `admin.suspender` | 5 |
+| 9 | 4 | 4 | 2026-03-12 16:00:00 | `ADMIN_SUSPENDER` | Tentativa negada de suspender administrador sem permissão adequada. | `10.0.1.40` | false | `ALERTA` | `LEITOR` | `admin.suspender` | 3 |
+| 10 | 3 | 3 | 2026-03-14 09:15:00 | `HISTORICO_CONSULTAR` | Consulta ao histórico de auditoria do cliente ID 4. | `10.0.1.28` | true | `INFO` | `ANALISTA` | `historico.consultar_por_id` | 4 |
