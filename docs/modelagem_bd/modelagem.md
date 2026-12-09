@@ -3,9 +3,95 @@
 Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo todas as entidades do sistema, suas particularidades, relacionamentos e restrições de integridade. Reúne também o diagrama entidade-relacionamento, o esquema relacional completo, a análise de normalização e exemplos de consultas em linguagem natural.
 
 ---
+<br>
+
 # Entidades
 
+<br>
+
 <!-- Encaixem a modelagem de vocês neste arquivo -->
+
+## Domínio de Usuário (Agend.ae)
+
+### Resumo
+
+* **Objetivo do Domínio:** Organizar, identificar e controlar o acesso de todas as pessoas que utilizam a plataforma **Agend.ae**, separando de forma independente os usuários finais da equipe de gestão.
+* **Perfis de Usuário:**
+  * **Clientes:** Usuários finais que utilizam o aplicativo para gerenciar rotinas, tarefas, quadros e agendas pessoais.
+  * **Administradores (`Admin`):** Moderadores responsáveis por monitorar a plataforma e gerenciar permissões internas.
+* **Controle de Acesso (RBAC):** A segurança administrativa é baseada em **Níveis de Acesso** (cargos/perfis como *Leitor*, *Analista* e *Master*) que agrupam **Permissões** específicas (ações autorizadas no sistema).
+* **Principais Relacionamentos:**
+  * `Admin` **(1,1)** $\leftrightarrow$ **(0,N)** `NivelAcesso`: Todo administrador possui obrigatoriamente um nível de acesso, mas um nível pode existir sem administradores vinculados.
+  * `NivelAcesso` **(0,N)** $\leftrightarrow$ **(0,N)** `Permissao`: Relacionamento muitos-para-muitos resolvido no modelo relacional pela tabela associativa `NivelAcesso_Libera_Permissao`.
+* **Regras de Negócio e Integridade:**
+  * **Unicidade:** E-mails (`Cliente` e `Admin`), nomes de níveis de acesso e chaves de permissão não podem se repetir.
+  * **Atributo Derivado:** A `idade` do cliente existe apenas no DER (nível conceitual), sendo calculada em tempo de execução a partir de `data_nascimento`.
+  * **Controle de Estado (`ativo`):** Contas inativas (`false`) ficam bloqueadas para alterações; no caso de administradores, a inativação revoga imediatamente suas permissões.
+  * **Normalização:** O domínio atende integralmente às **1FN, 2FN e 3FN** (atributos atômicos e ausência de dependências parciais ou transitivas).
+
+### Amostra Mínima de Dados
+
+### `Cliente`
+| id (PK) | email | nome | imagem_perfil | data_criacao | data_atualizacao | senha_hash | ativo | data_nascimento |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
+| 1 | ana.silva@email.com | Ana Clara Silva | `https://cdn.agend.ae/av/1.png` | 2026-01-10 08:30:00 | 2026-02-15 14:20:00 | `$2b$10$a1b2c3d4e5f6g7h8i9j0` | true | 1998-05-14 |
+| 2 | bruno.souza@email.com | Bruno Souza | `NULL` | 2026-01-12 10:15:00 | `NULL` | `$2b$10$k1l2m3n4o5p6q7r8s9t0` | true | 1995-11-22 |
+| 3 | carla.mendes@email.com | Carla Mendes | `https://cdn.agend.ae/av/3.png` | 2026-01-18 19:45:00 | 2026-03-01 09:10:00 | `$2b$10$u1v2w3x4y5z6a7b8c9d0` | true | 2001-03-08 |
+| 4 | diego.lima@email.com | Diego Lima | `NULL` | 2026-02-02 11:00:00 | 2026-02-20 16:40:00 | `$2b$10$e1f2g3h4i5j6k7l8m9n0` | false | 1990-07-30 |
+| 5 | eduarda.rocha@email.com | Eduarda Rocha | `https://cdn.agend.ae/av/5.png` | 2026-02-14 15:22:00 | `NULL` | `$2b$10$o1p2q3r4s5t6u7v8w9x0` | true | 2003-09-19 |
+| 6 | felipe.costa@email.com | Felipe Costa | `https://cdn.agend.ae/av/6.png` | 2026-03-05 09:05:00 | 2026-03-10 18:00:00 | `$2b$10$y1z2a3b4c5d6e7f8g9h0` | true | 1987-12-03 |
+
+---
+
+### `NivelAcesso`
+| id (PK) | nome |
+| :---: | :--- |
+| 1 | LEITOR |
+| 2 | ANALISTA |
+| 3 | MASTER |
+| 4 | SUPORTE |
+| 5 | AUDITOR |
+
+---
+
+### `Permissao`
+| id (PK) | chave | descricao |
+| :---: | :--- | :--- |
+| 1 | `metricas.visualizar` | Permite consultar painéis e relatórios gerais de métricas da plataforma. |
+| 2 | `historico.consultar_por_id` | Permite consultar o histórico detalhado de ações de um usuário específico por ID. |
+| 3 | `cliente.inativar` | Permite desativar a conta de um cliente em caso de violação de termos. |
+| 4 | `admin.suspender` | Permite suspender ou inativar o acesso de outros administradores. |
+| 5 | `admin.criar` | Permite cadastrar novos administradores e atribuir níveis de acesso. |
+| 6 | `permissao.gerenciar` | Permite criar, editar e vincular permissões aos níveis de acesso. |
+
+---
+
+### `Admin`
+| id (PK) | email | nome | imagem_perfil | data_criacao | data_atualizacao | senha_hash | ativo | ultimo_acesso | nivel_acesso_id (FK) |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :---: |
+| 1 | marcos.master@agend.ae | Marcos Oliveira | `https://cdn.agend.ae/adm/1.png` | 2025-11-01 09:00:00 | 2026-01-05 10:00:00 | `$2b$12$adm1hash9988776655` | true | 2026-03-15 14:30:00 | 3 |
+| 2 | juliana.analista@agend.ae | Juliana Ferreira | `https://cdn.agend.ae/adm/2.png` | 2025-11-15 10:30:00 | `NULL` | `$2b$12$adm2hash1122334455` | true | 2026-03-14 17:45:00 | 2 |
+| 3 | rafael.analista@agend.ae | Rafael Santos | `NULL` | 2025-12-01 14:00:00 | 2026-02-10 11:20:00 | `$2b$12$adm3hash6677889900` | true | 2026-03-14 09:15:00 | 2 |
+| 4 | beatriz.leitor@agend.ae | Beatriz Almeida | `https://cdn.agend.ae/adm/4.png` | 2026-01-20 08:45:00 | `NULL` | `$2b$12$adm4hash5544332211` | true | 2026-03-12 16:00:00 | 1 |
+| 5 | lucas.suporte@agend.ae | Lucas Pereira | `NULL` | 2026-02-01 13:10:00 | 2026-03-01 15:00:00 | `$2b$12$adm5hash0099887766` | false | 2026-02-28 18:20:00 | 4 |
+| 6 | camila.auditor@agend.ae | Camila Nunes | `https://cdn.agend.ae/adm/6.png` | 2026-02-15 09:30:00 | `NULL` | `$2b$12$adm6hash3344556677` | true | `NULL` | 5 |
+
+---
+
+### `NivelAcesso_Libera_Permissao`
+| nivel_acesso_id (PK, FK) | permissao_id (PK, FK) |
+| :---: | :---: |
+| 1 | 1 |
+| 2 | 1 |
+| 2 | 2 |
+| 2 | 3 |
+| 3 | 1 |
+| 3 | 2 |
+| 3 | 3 |
+| 3 | 4 |
+| 3 | 5 |
+| 3 | 6 |
+
 
 ----
 ## Quadro e Tarefa
