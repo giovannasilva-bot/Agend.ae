@@ -86,7 +86,7 @@ O desenvolvimento aplica conceitos fundamentais de POO, como:
 
 ---
 ### Links de Contribuição Individual da Equipe (Diários)
-- **Antônio Gabriel Sampaio:** 
+- **Antônio Gabriel Sampaio:** [Clique aqui para acessar o arquivo](./docs/time/gabriel.md)
 - **José Alisson Dias Da Costa:** [Clique aqui para acessar o arquivo](./docs/time/alisson.md)
 - **Maria Giovanna Siqueira da Silva:** [Clique aqui para acessar o arquivo](./docs/time/giovanna.md)
 - **Tiago Pereira da Silva:** [Clique aqui para acessar o arquivo](./docs/time/tiago.md)
