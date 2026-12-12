@@ -29,7 +29,8 @@ Representa os usuários finais do sistema, aqueles utilizarão o aplicativo como
 - Idade é um atributo derivado, obtido a partir da data de nascimento
 - Um `Cliente` possui 0 ou N `Agendas`, mas uma `Agenda` possui um único `Cliente`.
 - Um `Cliente` possui um único `HCliente` e um `HCliente` está relacionado a um único `Cliente`.
-- A exclusão de um `Cliente` remove em cascata suas `Agendas` e Histórico (`HCliente`)
+- A exclusão de um `Cliente` remove em cascata suas `Agendas` e Histórico (`HCliente`).
+- Herda atributos de registro temporal de `TimestampMixin`.
 
 ### Admin:
 O moderador da plataforma, responsável por fazer o acompanhamento do estado do sistema, mediante consultas de métricas e dados estatísticos. Além de realizar o autogerenciamento de seu próprio domínio, através dos níveis de acesso.
@@ -38,6 +39,8 @@ O moderador da plataforma, responsável por fazer o acompanhamento do estado do 
 - Um `Admin` possui um único `NivelAcesso`, mas um `NivelAcesso` pode estar relacionado a 0 ou N `Admins`.
 - Um `Admin` só pode acessar funcionalidades cujas permissões estejam associadas ao seu nível de acesso.
 - O Histórico de `Admin` (`HAdmin`) é persistido mesmo depois que o `Admin` foi removido.
+- Possui relacionamento de agregação N:N com `AlertaMonitoramento`.
+- Herda atributos de registro temporal de `TimestampMixin`.
 
 ### NivelAcesso:
 Modela o nível de acesso de um `Admin`, associando-o às suas respectivas permissões.
@@ -60,18 +63,22 @@ Modela o nível de acesso de um `Admin`, associando-o às suas respectivas permi
 ### Permissao:
 Modela as permissões referentes às funcionalidades do sistema, do lado de `Admin`.
 - Possui relacionamento de agregação N:N com `NivelAcesso`.
+- Possui relacionamento 1:1 com `AlertaMonitoramento`.
 
 ## Modelagem UML:
 ```mermaid
 classDiagram
+    class TimestampMixin {
+        #data_criacao: Datetime
+        #data_atualizacao: Datetime
+    }
+
     class Usuario {
         <<abstract>>
         -id: int
         #email: string
         #nome: string
         +imagem_perfil: string
-        #data_criacao: Datetime
-        #data_atualizacao: Datetime
         -senha_hash: string
         +ativo: boolean
     }
@@ -103,10 +110,13 @@ classDiagram
         MASTER
     }
 
+    TimestampMixin <|-- Admin : Herança (multipla)
+    TimestampMixin <|-- Cliente : Herança (multipla)
     Usuario <|-- Cliente : Herança (é um)
     Usuario <|-- Admin : Herança (é um)
     Admin "0..*" o-- "1" NivelAcesso : possui (agregação)
     Admin "0..1" o-- "1" HAdmin : possui (agregação)
+    AlertaMonitoramento "0..*" o-- "0..*" Admin : possui (agregação)
     NivelAcesso "0..*" o-- "0..*" Permissao : possui (agregação)
     Cliente "1" *-- "0..*" Agenda : possui (composição)
     Cliente "1" *-- "1" HCliente : possui (composição)
@@ -120,25 +130,32 @@ Utilizará três decorators:
 
 **@auth_token** (Autenticação e Estado):
 - Valida a assinatura e expiração do token JWT.
-- Extrai o identificador imutável (`admin.id`) e o `admin.email` do payload e os injeta em `request.state`.
+- Extrai o identificador imutável (`admin.id`) do payload e o injeta em `request.state`.
 
 **@require_permission(chave_permissao)** (Autorização e Integridade):
 - Realiza consulta otimizada no banco (ou cache) pelo `request.state.admin_id`, trazendo o status ativo, o `NivelAcesso` e as chaves de `Permissao` associadas.
 - Verifica se `admin.ativo == True` (bloqueando imediatamente administradores suspensos com token ainda válido) e se `chave_permissao` está presente no nível de acesso.
 - Injeta `request.state.nivel_acesso_nome`, `admin.nome` e `request.state.permissao_chave` para uso posterior sem necessidade de novas consultas.
 
-**@log_register** (Auditoria Pós-Execução):
-- Executa a função da rota primeiro (`await func(*args, **kwargs)`).
-- Caso a operação seja concluída com sucesso, lê `admin.id`, `nivel_acesso_nome` e `permissao_chave` diretamente do `request.state` e persiste o registro de auditoria no banco de dados.
+### **@log_register(acao, severidade)** (Auditoria Pós-Execução):
+
+- Executa primeiro a função da rota protegida (`await func(*args, **kwargs)`).
+- Captura automaticamente o `ip_origem` por meio de `request.client.host` e o `alvo_id` pelos parâmetros da requisição.
+- Lê `id_admin`, `nivel_acesso_nome` e `permissao_chave` diretamente de `request.state`, informações disponibilizadas previamente por `@auth_token` e `@require_permission`.
+- Persiste o registro de `LogAdmin` vinculado ao `HAdmin` correspondente.
+- Quando a operação é concluída com sucesso, registra `status_sucesso = True`.
+- Em caso de exceção, grava o evento com `status_sucesso = False` e `severidade = AVISO` antes de propagar o erro.
+- O decorator não deve armazenar e-mail no registro. A identificação do administrador é feita por `id_admin`.
 
 <br>
 
 ### Fluxo sugerido para os decorators:
+
 ```python
-@router.post("/admin/suspender")
+@router.put("/admin/permissoes/{id}")
 @auth_token
-@require_permission("admin.suspender")
-@log_register
-async def suspender_usuario(request: Request, id: int):
-	...
+@require_permission("admin.permissoes.editar")
+@log_register(acao="ALTERAR_PERMISSAO", severidade="ALERTA")
+async def alterar_permissao(request: Request, id: int):
+    ...
 ```
