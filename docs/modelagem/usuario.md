@@ -68,9 +68,13 @@ Modela as permissões referentes às funcionalidades do sistema, do lado de `Adm
 ## Modelagem UML:
 ```mermaid
 classDiagram
+    class AlertaMonitoramento {}
+
     class TimestampMixin {
         #data_criacao: Datetime
         #data_atualizacao: Datetime
+
+        registrar_atualizacao() None
     }
 
     class Usuario {
@@ -121,6 +125,7 @@ classDiagram
     Cliente "1" *-- "0..*" Agenda : possui (composição)
     Cliente "1" *-- "1" HCliente : possui (composição)
     NivelAcesso ..> TipoNivelAcesso : usa (valores de referência / seed)
+    AlertaMonitoramento "1*" o-- "1" Permissao : possui (agregação)
 ```
 
 <br>
