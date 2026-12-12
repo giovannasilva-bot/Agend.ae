@@ -23,7 +23,7 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 | **RF07** | O sistema deve permitir a definição de prioridade de uma tarefa por um cliente|
 | **RF08** | O sistema deve permitir a definição do prazo de conclusão de uma tarefa por um cliente |
 | **RF09** | O sistema deve disparar alertas automáticos sempre que uma tarefa tem prazo estourado |
-| **RF10** | O sistema deve disparar alertas automáticos sempre a quantidade de tarefas atrasadas ultrapassar o limite definido pela agenda |
+| **RF10** | O sistema deve disparar alertas automáticos sempre que a quantidade de tarefas atrasadas atingir o limite definido pela agenda |
 | **RF11** | O sistema deve permitir que o usuário consulte suas informações por filtros |
 | **RF12** | O sistema deve disparar alertas de monitoramento a admins específicos sempre que uma funcionalidade sensível for executada |
 | **RF13** | O sistema deve permitir a alteração do nível de acesso de um admin por outro admin com o nível de acesso necessário |
