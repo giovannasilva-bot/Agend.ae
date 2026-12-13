@@ -71,8 +71,9 @@ classDiagram
     class AlertaMonitoramento {}
 
     class TimestampMixin {
-        #data_criacao: Datetime
-        #data_atualizacao: Datetime
+        <<mixin>>
+        #data_criacao: datetime
+        #data_atualizacao: datetime
 
         registrar_atualizacao() None
     }
