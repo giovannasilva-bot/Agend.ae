@@ -1,0 +1,15 @@
+
+from enum import Enum
+
+
+class TipoAcao(str, Enum):
+    """Define os tipos de ações registrados nos logs."""
+
+    AGENDA_CRIAR = "AGENDA_CRIAR"
+    QUADRO_CRIAR = "QUADRO_CRIAR"
+    TAREFA_CRIAR = "TAREFA_CRIAR"
+    TAREFA_ATUALIZAR = "TAREFA_ATUALIZAR"
+    ADMIN_CRIAR = "ADMIN_CRIAR"
+    CLIENTE_INATIVAR = "CLIENTE_INATIVAR"
+    ADMIN_SUSPENDER = "ADMIN_SUSPENDER"
+    HISTORICO_CONSULTAR = "HISTORICO_CONSULTAR"
