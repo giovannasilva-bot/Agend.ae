@@ -16,11 +16,18 @@ A modelagem utiliza a classe `Banner`, definida como um *Abstract*, para compart
  
 ### 3.1. Banner
  
-Classe definida como *Abstract*, responsável por disponibilizar atributos compartilhados entre `Quadro` e `Tarefa`:
+Classe definida como *Abstract*, responsável por disponibilizar estes atributos de identificação e customização:
  
 - `titulo`: título do elemento.
 - `descricao`: descrição do elemento.
 - `cor`: identificação visual por cor.
+- `imagem_capa`: imagem para customização do elemento.
+
+Nesta modelagem, `Quadro` e `Tarefa` possuem estes atributos, embora não estejam presentes em seus quadros, pois são atributos herdados. 
+
+Isto é fruto de uma decisão tomada para fins de organização, em que se houvesse atributos herdados, estes ficariam representados apenas nas modelagem do UML das classes "pai", não se repetindo nas classes herdeiras para não dar a entender uma repetição de atributos. 
+
+Neste caso, reforço que estes atributos de identificação e customização estão presentens no UML de `Agenda`e `Banner`.
 
 ### 3.2. TimestampMixin
 
@@ -106,12 +113,6 @@ classDiagram
 
       class Banner {
     <<abstract>>
-    #titulo: str
-    #descricao: str
-    #cor: str
-    #imagem_capa: Optional~str~
-    +validar_cor_hex(cor: str) bool
-    +atualizar_banner(titulo: str, descricao: str, cor: str, imagem_capa: Optional~str~) None
     }
 
     class TimestampMixin {
