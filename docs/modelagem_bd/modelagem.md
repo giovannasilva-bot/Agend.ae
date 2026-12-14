@@ -295,31 +295,32 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 | 8 | NULL | 2025-10-15 08:00:00 | 2026-01-25 10:00:00 |
 
 ---
-## Domínio de Notificação (Agend.ae)
+## Domínio de Aviso (Agend.ae)
 
 ### Resumo
 
-- **Objetivo do Domínio:** Gerenciar o disparo, o armazenamento e o acompanhamento de comunicações automáticas e programadas enviadas aos usuários finais (`Cliente`) e à equipe administrativa (`Admin`) da plataforma **Agend.ae**, garantindo avisos proativos sobre prazos, atrasos, acúmulo de pendências e auditoria de ações críticas.
-- **Tipos de Notificação (Entidades Concretas):**
+- **Objetivo do Domínio:** Gerenciar o disparo, o armazenamento e o acompanhamento de comunicações automáticas e programadas enviadas aos usuários finais (`Cliente`) e à equipe administrativa (`Admin`) da plataforma **Agend.ae**, garantindo avisos proativos sobre prazos, atrasos, acúmulo de tarefas vencidas e auditoria de ações críticas.
+- **Tipos de Aviso (Entidades Concretas):**
   - **`AlertaNormal`:** Aviso automático individual gerado quando uma `Tarefa` ultrapassa o prazo estipulado sem conclusão.
-  - **`AlertaCumulativo`:** Aviso automático disparado quando o volume de tarefas pendentes de uma `Agenda` atinge o limite configurado pelo cliente (`limite_acumulo_alerta`).
-  - **`Lembrete`:** Notificação personalizada programada pelo próprio cliente com antecedência de `1` a `24` horas antes do vencimento de uma `Tarefa`.
-  - **`AlertaMonitoramento`:** Regra de vigilância configurada para acompanhar a execução de uma `Permissao` administrativa sensível.
-  - **`MensagemMonitoramento`:** Entidade fraca vinculada ao `AlertaMonitoramento` que registra cada ocorrência disparada sempre que uma permissão monitorada é executada e registrada no `LogAdmin`.
+  - **`AlertaCumulativo`:** Aviso automático disparado quando o volume de tarefas vencidas de uma `Agenda` atinge o limite configurado pelo cliente (`limite_acumulo_alerta`).
+  - **`Lembrete`:** Aviso personalizado programado pelo próprio cliente com antecedência de `1` a `24` horas antes do vencimento de uma `Tarefa`.
+  - **`AlertaMonitoramento`:** Regra de vigilância configurada previamente para acompanhar a execução de uma `Permissao` administrativa sensível e vincular os administradores inscritos.
+  - **`MensagemMonitoramento`:** Entidade fraca vinculada ao `AlertaMonitoramento` (identificada pela chave composta `(alerta_monitoramento_id, log_id)`), responsável por registrar cada disparo ocorrido sempre que uma permissão monitorada é executada e auditada no `LogAdmin`.
 - **Principais Relacionamentos (Notação DER `(mín, máx)`):**
   - `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `AlertaNormal`: Uma tarefa pode gerar no máximo um alerta de atraso, e todo alerta normal pertence a uma única tarefa.
   - `Agenda` **(0,N)** $\leftrightarrow$ **(1,1)** `AlertaCumulativo`: Uma agenda pode acumular vários alertas cumulativos ao longo do tempo, e todo alerta cumulativo pertence a uma única agenda.
   - `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `Lembrete`: Uma tarefa pode possuir no máximo um lembrete antecipado, e todo lembrete pertence a uma única tarefa.
   - `Permissao` **(0,1)** $\leftrightarrow$ **(1,1)** `AlertaMonitoramento`: Uma permissão pode possuir no máximo uma regra de monitoramento, e cada alerta de monitoramento vigia uma única permissão.
-  - `Admin` **(0,N)** $\leftrightarrow$ **(0,N)** `AlertaMonitoramento`: Relacionamento muitos-para-muitos resolvido no modelo relacional pela tabela associativa `Admin_AlertaMonitoramento`, definindo quais administradores recebem os avisos de cada monitoramento.
-  - `AlertaMonitoramento` **(0,N)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Relacionamento identificador em que um alerta de monitoramento dispara zero ou várias mensagens ao longo do tempo, e cada mensagem pertence obrigatoriamente a um alerta pai.
-  - `LogAdmin` **(0,1)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Cada registro de auditoria pode originar no máximo uma mensagem de monitoramento, e toda mensagem está vinculada a exatamente um log.
+  - `Admin` **(0,N)** $\leftrightarrow$ **(0,N)** `AlertaMonitoramento`: Relacionamento muitos-para-muitos resolvido no modelo relacional pela tabela associativa `Admin_AlertaMonitoramento`, definindo quais administradores estão inscritos para receber os avisos de cada monitoramento.
+  - `AlertaMonitoramento` **(0,N)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Relacionamento identificador em que uma regra de monitoramento dispara zero ou várias mensagens ao longo do tempo, e cada mensagem pertence obrigatoriamente a um alerta pai.
+  - `LogAdmin` **(0,1)** $\leftrightarrow$ **(1,1)** `MensagemMonitoramento`: Cada registro de auditoria pode originar no máximo uma mensagem de monitoramento, compondo sua chave primária `(alerta_monitoramento_id, log_id)`.
+  - `Admin` **(0,N)** $\leftrightarrow$ **(0,N)** `MensagemMonitoramento`: Relacionamento muitos-para-muitos resolvido pela tabela associativa `Admin_MensagemMonitoramento`, armazenando o indicador individual de leitura (`lida`) por administrador.
 - **Regras de Negócio e Integridade:**
-  - **Materialização Concreta:** As abstrações da camada de aplicação (`Notificacao` e `Alerta`) foram materializadas diretamente nas 5 entidades concretas para evitar tabelas genéricas vazias e colunas nulas.
-  - **Unicidade de Vínculos `1:0..1`:** As chaves estrangeiras `tarefa_id` (em `AlertaNormal` e `Lembrete`), `permissao_id` (em `AlertaMonitoramento`) e `log_id` (em `MensagemMonitoramento`) possuem restrição `UNIQUE`, impedindo duplicidade de registros para o mesmo evento.
+  - **Materialização Concreta:** As abstrações da camada de aplicação (`Aviso` e `Alerta`) foram materializadas diretamente nas entidades concretas para evitar tabelas genéricas vazias e colunas nulas.
+  - **Unicidade de Vínculos `1:0..1`:** As chaves estrangeiras `tarefa_id` (em `AlertaNormal` e `Lembrete`), `permissao_id` (em `AlertaMonitoramento`) e `log_id` (em `MensagemMonitoramento`) possuem restrição `UNIQUE`, impedindo duplicidade de registros para o mesmo evento ou configuração.
   - **Janela de Antecedência (`Lembrete`):** O atributo `antecedencia_horas` admite apenas valores inteiros no intervalo de `1` a `24` horas antes do horário da tarefa.
-  - **Dependência de Existência e Cascata:** A exclusão de uma `Tarefa`, `Agenda` ou `AlertaMonitoramento` propaga-se em cascata (`ON DELETE CASCADE`) para seus dependentes, garantindo que nenhuma `MensagemMonitoramento` exista sem o alerta de monitoramento pai.
-  - **Normalização:** O domínio atende integralmente às **1FN, 2FN e 3FN** (atributos atômicos, ausência de dependências parciais inclusive na chave composta de `Admin_AlertaMonitoramento` e eliminação de dependências transitivas).
+  - **Dependência de Existência e Cascata:** A exclusão de uma `Tarefa`, `Agenda` ou `AlertaMonitoramento` propaga-se em cascata (`ON DELETE CASCADE`) para seus dependentes, garantindo que nenhuma `MensagemMonitoramento` exista sem a regra de monitoramento pai.
+  - **Normalização:** O domínio atende integralmente às **1FN, 2FN e 3FN** (atributos atômicos, ausência de dependências parciais nas tabelas de chave composta `Admin_AlertaMonitoramento`, `MensagemMonitoramento` e `Admin_MensagemMonitoramento`, e eliminação de dependências transitivas).
 
 ### Amostra Mínima de Dados
 
