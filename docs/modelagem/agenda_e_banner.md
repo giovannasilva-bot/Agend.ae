@@ -9,7 +9,7 @@ O domínio de **Agenda e Banner** representa a estrutura macro de organização 
 
 ## Classes de domínio:
 - **Banner** (Classe Abstrata / ABC): classe base abstrata que centraliza atributos e validações visuais reutilizáveis;
-- **Agenda** (TimestampMixin, Banner): classe concreta que herda de `Banner` e de `TimestampMixin` (herança múltipla) e gerencia os quadros, o estado operacional, o cálculo de progresso e a verificação de acúmulo de tarefas vencidas;
+- **Agenda** (Banner, TimestampMixin): classe concreta que herda de `Banner` e de `TimestampMixin` (herança múltipla) e gerencia os quadros, o estado operacional, o cálculo de progresso e a verificação de acúmulo de tarefas vencidas;
 - **StatusAgenda** (Enum): enumeração que define os estados operacionais válidos da agenda (`ATIVA` e `ARQUIVADA`);
 - **ObservadorAgenda** (ABC): interface abstrata que define o contrato para notificação polimórfica de acúmulo de tarefas vencidas.
 
