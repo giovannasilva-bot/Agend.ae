@@ -18,12 +18,12 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 |---|---|---|---|
 | `Cliente` possui `HCliente` | `Cliente` | (1,1) | Todo `Cliente` possui exatamente um `HCliente` |
 | | `HCliente` | (1,1) | Todo `HCliente` pertence a exatamente um `Cliente` |
-| `HCliente` contém `LogCliente` | `HCliente` | (1,1) | Todo `LogCliente` pertence a exatamente um `HCliente` |
-| | `LogCliente` | (0,N) | Um `HCliente` contém 0 ou N `LogCliente` |
+| `HCliente` contém `LogCliente` | `HCliente` | (0,N) | Um `HCliente` contém 0 ou N `LogCliente` |
+| | `LogCliente` | (1,1) | Todo `LogCliente` pertence a exatamente um `HCliente` |
 | `Admin` possui `HAdmin` | `Admin` | (1,1) | Todo `Admin` possui exatamente um `HAdmin` |
 | | `HAdmin` | (0,1) | Um `HAdmin` pertence a 0 ou 1 `Admin` (0 = `Admin` removido) |
-| `HAdmin` registra `LogAdmin` | `HAdmin` | (1,1) | Todo `LogAdmin` pertence a exatamente um `HAdmin` |
-| | `LogAdmin` | (0,N) | Um `HAdmin` registra 0 ou N `LogAdmin` |
+| `HAdmin` registra `LogAdmin` | `HAdmin` | (0,N) | Um `HAdmin` registra 0 ou N `LogAdmin` |
+| | `LogAdmin` | (1,1) | Todo `LogAdmin` pertence a exatamente um `HAdmin` |
 
 <br>
 
@@ -37,14 +37,14 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 |---|---|---|---|---|
 | `HCliente` | `cliente_id` | `Cliente.id` | UN, NN | `CASCADE` |
 | `HAdmin` | `admin_id` | `Admin.id` | UN, nulável | `SET NULL` (histórico sobrevive) |
-| `LogCliente` | `hcliente_id` | `HCliente.id` | NN | `CASCADE` |
-| `LogAdmin` | `hadmin_id` | `HAdmin.id` | NN | `RESTRICT` (logs nunca em cascata) |
+| `LogCliente` | `h_cliente_id` | `HCliente.id` | NN | `CASCADE` |
+| `LogAdmin` | `h_admin_id` | `HAdmin.id` | NN | `RESTRICT` (logs nunca em cascata) |
 
 **Legenda:** PK = chave primária · FK = chave estrangeira · UN = valor único · NN = não nulo · DF = valor padrão
 
 **Notas de modelagem:**
 - Logs são imutáveis (append-only): sem `UPDATE` e sem `DELETE` pela aplicação.
-- `HAdmin.admin_id` nulo e `admin_existe = false` indicam `Admin` removido.
+- `HAdmin.admin_id` nulo indica `Admin` removido (`admin_existe` é derivado dessa condição, sem coluna própria).
 - `Cliente` e `Admin` pertencem ao domínio de Usuário (externo): apenas `id` e `email` são mostrados.
 
 <br>
@@ -56,15 +56,15 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 **HCliente** (`Historico`):
 - `id`: int — chave primária.
 - `cliente_id`: inteiro — chave estrangeira para `Cliente`, único e obrigatório.
-- `criado_em`: data e hora — obrigatório, padrão = momento atual.
-- `ultima_edicao`: data e hora.
+- `data_criacao`: data e hora — obrigatório, padrão = momento atual.
+- `ultima_edicao`: data e hora — atributo derivado (data e hora do último `LogCliente` do histórico), sem coluna própria.
 
 **HAdmin** (`Historico`):
 - `id`: int — chave primária.
 - `admin_id`: inteiro — chave estrangeira para `Admin`, único e opcional (nulo quando o `Admin` é removido).
-- `admin_existe`: booleano — obrigatório, padrão = verdadeiro.
-- `criado_em`: data e hora — obrigatório, padrão = momento atual.
-- `ultima_edicao`: data e hora.
+- `admin_existe`: booleano — atributo derivado (`admin_id IS NOT NULL`), sem coluna própria.
+- `data_criacao`: data e hora — obrigatório, padrão = momento atual.
+- `ultima_edicao`: data e hora — atributo derivado (data e hora do último `LogAdmin` do histórico), sem coluna própria.
 
 **Cliente** e **Admin**: entidades do domínio de Usuário (externo), referenciadas por `id`.
 
@@ -83,7 +83,7 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 **Admin possui HAdmin** (1:1 opcional):
 - Um `Admin` possui exatamente um `HAdmin`; um `HAdmin` pertence a 0 ou 1 `Admin`.
 - Participação total de `Admin`, parcial de `HAdmin`.
-- A exclusão do `Admin` não remove o `HAdmin`: `admin_id` passa a nulo e `admin_existe` passa a falso.
+- A exclusão do `Admin` não remove o `HAdmin`: `admin_id` passa a nulo e `admin_existe` (derivado) passa a falso.
 
 **HAdmin registra LogAdmin** (1:N):
 - Um `HAdmin` registra 0 ou N `LogAdmin`; um `LogAdmin` pertence a exatamente um `HAdmin`.
@@ -91,8 +91,7 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 - A exclusão de um `HAdmin` é bloqueada enquanto existirem `LogAdmin` associados.
 
 ### Regras de negócio e restrições:
-- **OBS 1**: Será criado uma entidade de backup que armazenará o email do admin e o id do seu histórico que será populada assim que um admin for removido.
-- **OBS 2**: Admin_existe será um atributo derivado, `admin_existe` deve ser falso se, e somente se, `admin_id` for nulo.
+- **OBS 1**: Admin_existe será um atributo derivado, `admin_existe` deve ser falso se, e somente se, `admin_id` for nulo.
 - O histórico de `Admin` é persistido mesmo depois da remoção do `Admin`; o histórico de `Cliente` é removido junto com o `Cliente`.
 - Logs de `Admin` nunca são removidos em cascata.
 - Apenas `Admins` com nível de acesso ANALISTA ou superior podem consultar `HAdmin` e `LogAdmin`.
@@ -109,14 +108,14 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 ### 2ª Forma Normal (2FN) — Atendida
 - Todas as tabelas têm chave primária simples (`id`, int). Não existe chave composta, portanto não há dependência parcial.
 
-### 3ª Forma Normal (3FN) — Atendida, com uma redundância deliberada
-- `HCliente`: `cliente_id`, `criado_em` e `ultima_edicao` dependem apenas de `id`. Sem dependência transitiva.
-- `HAdmin`: `admin_id`, `criado_em` e `ultima_edicao` dependem apenas de `id`.
-- **Exceção — `HAdmin.admin_existe`:** o valor é derivável de `admin_id` (`admin_existe = (admin_id IS NOT NULL)`), o que é redundância. Foi mantido porque é um requisito explícito do domínio (sinalizar `Admin` removido de forma legível) e porque evita `JOIN` e checagem de nulo em listagens de histórico.
+### 3ª Forma Normal (3FN) — Atendida
+- `HCliente`: `cliente_id` e `data_criacao` dependem apenas de `id`. Sem dependência transitiva.
+- `HAdmin`: `admin_id` e `data_criacao` dependem apenas de `id`.
+- `admin_existe` e `ultima_edicao` são derivados (de `admin_id` e dos logs, respectivamente) e não são colunas, portanto não há redundância.
 
 ### Justificativa das decisões estruturais:
 **Desnormalização esperada nos logs (recomendação):**
-- Quando os atributos de `LogAdmin` forem definidos, o registro de auditoria deve gravar valores copiados do momento do evento (e-mail do `Admin`, nome do nível de acesso, chave da permissão), e não só chaves estrangeiras. Se o `Admin` for removido ou o nível de acesso for editado, o log precisa continuar legível. Isso é desnormalização intencional.
+- Os atributos de `LogAdmin` já estão definidos no domínio de Log: o registro de auditoria grava valores copiados do momento do evento (nome do nível de acesso e chave da permissão, em `nivel_acesso_nome` e `permissao_chave`), e não só chaves estrangeiras. Se o `Admin` for removido ou o nível de acesso for editado, o log continua legível. Isso é desnormalização intencional.
 
 <br>
 
@@ -126,8 +125,8 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 - Listar os históricos de `Cliente` editados nos últimos 30 dias.
 
 **Explicação**:
-- Entidade utilizada: `HCliente`
-- É realizada uma consulta na tabela `HCliente` onde o atributo `ultima_edicao` é mais recente que 30 dias atrás.
+- Entidades utilizadas: `HCliente` e `LogCliente`
+- É realizada uma consulta na tabela `LogCliente` onde `data_hora` é mais recente que 30 dias atrás, agrupando por `h_cliente_id` (a `ultima_edicao` de cada `HCliente` é o maior `data_hora` entre seus logs).
 
 ### Consultas de `Admin`:
 - A permissão executada por um dado `Admin` em dada data. 
@@ -135,4 +134,4 @@ A cardinalidade é expressa ao lado da entidade que participa da relação.
 **Explicação**: 
 - Colsulta-se a tabela `HAdmin` 
 - A partir da tupla obtida consulta-se a tabela `LogAdmin` onde a `data_hora` é igual a data buscada.
-- Com a `acao` do log realiza-se uma consulta na tabela `Permissao` com base na `acao` (`acao` armazena `chave_permissao` da tabela `Permissao`) 
+- Com a `permissao_chave` do log realiza-se uma consulta na tabela `Permissao` onde `chave` é igual a `permissao_chave`.
