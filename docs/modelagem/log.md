@@ -60,42 +60,62 @@ Representa os registros de auditoria referentes às ações realizadas pelos adm
 classDiagram
     class Log {
         <<abstract>>
-        -id
-        -data_hora
-        -acao
-        -descricao
-        -ip_origem
-        -status_sucesso
-        -severidade
+        -int id
+        -datetime data_hora
+        -TipoAcao acao
+        -str descricao
+        -str ip_origem
+        -bool status_sucesso
+        -Severidade severidade
     }
 
     class LogCliente {
-        -entidade_afetada
-        -entidade_id
+        -str entidade_afetada
+        -int entidade_id
     }
 
     class LogAdmin {
-        -id_admin
-        -nivel_acesso_nome
-        -permissao_chave
-        -alvo_id
+        -int id_admin
+        -str nivel_acesso_nome
+        -str permissao_chave
+        -int alvo_id
     }
 
     class HCliente {
-        +id
-        +cliente_id
+        +int id
+        +int cliente_id
     }
 
     class HAdmin {
-        +id
-        +admin_id
+        +int id
+        +int admin_id
+    }
+
+    class TipoAcao {
+        <<enumeration>>
+        AGENDA_CRIAR
+        QUADRO_CRIAR
+        TAREFA_CRIAR
+        TAREFA_ATUALIZAR
+        ADMIN_CRIAR
+        CLIENTE_INATIVAR
+        ADMIN_SUSPENDER
+        HISTORICO_CONSULTAR
+    }
+
+    class Severidade {
+        <<enumeration>>
+        INFO
+        AVISO
+        ALTA
+        CRITICA
     }
 
     Log <|-- LogCliente : Herança
     Log <|-- LogAdmin : Herança
 
-    HCliente "1" o-- "0..*" LogCliente : registra
-    HAdmin "1" o-- "0..*" LogAdmin : registra
+    HCliente "1" *-- "0..*" LogCliente : registra
+    HAdmin "1" *-- "0..*" LogAdmin : registra
 ```
 
 <br>
@@ -114,25 +134,24 @@ A geração de registros de `LogAdmin` integra-se diretamente aos decorators de 
 - Em caso de exceção, grava o evento com `status_sucesso = False` e `severidade = AVISO` antes de propagar o erro.
 - O decorator não deve armazenar e-mail no registro. A identificação do administrador é feita por `id_admin`.
 
+O atributo `severidade` utiliza a enumeração `Severidade`, que padroniza os níveis de classificação dos eventos registrados:
+
+- `INFO`: eventos informativos;
+- `AVISO`: situações que exigem atenção;
+- `ALTA`: eventos de alta relevância;
+- `CRITICA`: eventos críticos que exigem atenção prioritária.
+
+Esses são os únicos valores aceitos para a classificação de severidade dos registros de log.
 <br>
 
 ### Fluxo sugerido para os decorators:
 
 ```python
-@router.put("/admin/permissoes/{id}")
+@router.put("/admin/suspender/{id}")
 @auth_token
-@require_permission("admin.permissoes.editar")
-@log_register(acao="ALTERAR_PERMISSAO", severidade="ALERTA")
-async def alterar_permissao(request: Request, id: int):
-    ...
-```
-
-```python
-@router.put("/admin/bloquear/{id}")
-@auth_token
-@require_permission("admin.bloquear")
-@log_register(acao="BLOQUEAR_USUARIO", severidade="CRITICO")
-async def bloquear_usuario(request: Request, id: int):
+@require_permission("admin.suspender")
+@log_register(acao="ADMIN_SUSPENDER", severidade="CRITICA")
+async def suspender_admin(request: Request, id: int):
     ...
 ```
 

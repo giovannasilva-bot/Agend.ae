@@ -14,7 +14,7 @@
 
 ![Esquema Relacional do Domínio de Log](../assets/ER_dominio_log.png)
 
-A especialização foi mapeada utilizando uma tabela para a superclasse `LOG` e uma tabela para cada subtipo. O atributo `id` dos subtipos é simultaneamente chave primária e chave estrangeira para `LOG`.
+A especialização foi mapeada utilizando uma tabela para cada subtipo concreto: `LOG_CLIENTE` e `LOG_ADMIN`. Os atributos comuns da superclasse conceitual `Log` são incorporados diretamente às tabelas especializadas, sem a criação de uma tabela física para a superclasse.
 
 As colunas `h_cliente_id` e `h_admin_id` são chaves estrangeiras introduzidas no mapeamento relacional para implementar os relacionamentos `REGISTRA`. Elas não são atributos próprios das entidades no DER conceitual; representam, no esquema relacional, as associações apresentadas no modelo conceitual.
 
