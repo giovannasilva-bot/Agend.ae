@@ -91,6 +91,7 @@ classDiagram
     class Cliente {
         #data_nascimento: Date
         +/idade: int
+        +get_idade() int
     }
 
     class Admin {
@@ -126,7 +127,7 @@ classDiagram
     Cliente "1" *-- "0..*" Agenda : possui (composição)
     Cliente "1" *-- "1" HCliente : possui (composição)
     NivelAcesso ..> TipoNivelAcesso : usa (valores de referência / seed)
-    AlertaMonitoramento "1*" o-- "1" Permissao : possui (agregação)
+    AlertaMonitoramento "1..0" o-- "1" Permissao : possui (agregação)
 ```
 
 <br>
@@ -162,6 +163,5 @@ Utilizará três decorators:
 @auth_token
 @require_permission("admin.permissoes.editar")
 @log_register(acao="ALTERAR_PERMISSAO", severidade="ALERTA")
-async def alterar_permissao(request: Request, id: int):
-    ...
+async def alterar_permissao(request: Request, id: int): ...
 ```
