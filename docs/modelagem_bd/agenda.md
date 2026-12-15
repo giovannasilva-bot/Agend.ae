@@ -22,12 +22,11 @@
 
 O **Domínio de Agenda** descreve como a plataforma **Agend.ae** organiza a rotina de cada cliente em grandes grupos de atividades, como "Faculdade", "Trabalho" ou "Pessoal". Cada agenda pertence a um único cliente, reúne os **Quadros** (e, por meio deles, as **Tarefas**) e define quantas tarefas vencidas podem se acumular antes de o sistema gerar um **Alerta Cumulativo**.
 
-Na modelagem UML, a `Agenda` herda de `Banner` os atributos visuais e de `TimestampMixin` as datas de criação e de atualização. No banco de dados:
+Na modelagem UML, a `Agenda` herda de `Banner` os atributos visuais. No banco de dados:
 
 1. **Banner** não vira tabela, por ser uma classe abstrata. Seus atributos (`titulo`, `descricao`, `cor` e `imagem_capa`) são replicados na tabela `Agenda`, o mesmo critério usado nas demais heranças do projeto (uma tabela por classe concreta).
 2. **StatusAgenda** não vira tabela, por ser uma enumeração. Ela define os valores aceitos pelo atributo `status`.
 3. **ObservadorAgenda** não é persistido, porque representa o comportamento do padrão Observer na aplicação, e não um dado.
-4. **TimestampMixin** não vira tabela, por ser um mixin. Suas colunas (`data_criacao` e `data_atualizacao`) ficam na tabela `Agenda`, como as de `Banner`.
 
 
 ## Entidades e Atributos
@@ -42,8 +41,8 @@ Representa um agrupamento de quadros e tarefas pertencente a um cliente. Os atri
 * **Imagem de Capa (`imagem_capa`):** Imagem opcional exibida no topo da agenda, herdada de `Banner`.
 * **Status (`status`):** Estado obrigatório da agenda, que só aceita `ATIVA` ou `ARQUIVADA`. Por padrão, toda agenda nasce `ATIVA`.
 * **Limite de Acúmulo (`limite_acumulo_alerta`):** Quantidade obrigatória de tarefas vencidas que, quando atingida, gera um alerta de acúmulo. Deve ser um número inteiro positivo.
-* **Data de Criação (`data_criacao`):** Registro obrigatório da data e hora em que a agenda foi criada, herdado de `TimestampMixin`. É preenchido automaticamente com o momento da inserção (valor padrão `now()`).
-* **Data de Atualização (`data_atualizacao`):** Registro opcional da última vez em que os dados da agenda foram modificados, herdado de `TimestampMixin`. Fica nulo até a primeira alteração.
+* **Data de Criação (`data_criacao`):** Registro obrigatório da data e hora em que a agenda foi criada.
+* **Data de Atualização (`data_atualizacao`):** Registro opcional da última vez em que os dados da agenda foram modificados.
 * **Progresso (`progresso`):** Atributo derivado (elipse tracejada no DER), calculado a partir das tarefas dos quadros da agenda (proporção de tarefas concluídas). Por isso, não vira coluna na tabela `Agenda`.
 
 
@@ -52,7 +51,7 @@ Aparecem no DER e no esquema relacional apenas para mostrar as ligações da `Ag
 
 * **Cliente** (domínio de Usuário, [usuario.md](usuario.md)): dono das agendas.
 * **Quadro** (domínio de Quadro e Tarefa): colunas de organização das tarefas dentro de uma agenda.
-* **AlertaCumulativo** (domínio de Aviso): aviso gerado quando a agenda acumula tarefas vencidas.
+* **AlertaCumulativo** (domínio de Notificação): aviso gerado quando a agenda acumula tarefas vencidas.
 
 
 ## Relacionamentos e Cardinalidades
@@ -84,7 +83,7 @@ Aparecem no DER e no esquema relacional apenas para mostrar as ligações da `Ag
 
 ## Regras de Negócio e Restrições de Integridade
 
-1. **Valores permitidos:** `status` aceita apenas `ATIVA` ou `ARQUIVADA` (valor padrão `ATIVA`), `data_criacao` recebe por padrão o momento da inserção (`now()`), `limite_acumulo_alerta` deve ser maior que zero e `cor` deve estar em formato hexadecimal válido.
+1. **Valores permitidos:** `status` aceita apenas `ATIVA` ou `ARQUIVADA` (valor padrão `ATIVA`), `limite_acumulo_alerta` deve ser maior que zero e `cor` deve estar em formato hexadecimal válido.
 2. **Campos obrigatórios:** `cliente_id`, `titulo`, `descricao`, `cor`, `status`, `limite_acumulo_alerta` e `data_criacao` não admitem valor nulo. `imagem_capa` e `data_atualizacao` são opcionais.
 3. **Agenda arquivada:** quando `status` = `ARQUIVADA`, a agenda funciona em modo somente leitura: seus quadros não podem ser alterados e novos alertas de acúmulo deixam de ser gerados até que ela seja reativada.
 4. **Derivação de Progresso:** o atributo `progresso` existe apenas no nível conceitual (DER) como atributo derivado, devendo ser calculado em tempo de execução a partir das tarefas dos quadros da agenda.
@@ -123,22 +122,27 @@ Ausência de dependência funcional transitiva e conformidade com a **2FN**.
 
 # Amostra de Dados:
 
-Dados fictícios da tabela `Agenda`, os mesmos do arquivo consolidado ([modelagem.md](modelagem.md)). Os valores de `cliente_id` referenciam a amostra de `Cliente` do domínio de Usuário, e os títulos e limites de acúmulo batem com os registros de `AlertaCumulativo`.
+Dados fictícios da tabela `Agenda`, escolhidos para exercitar as regras do domínio. Os valores de `cliente_id` referenciam clientes cadastrados no domínio de Usuário.
 
-| id (PK) | cliente_id (FK) | titulo | descricao | cor | imagem_capa | status | limite_acumulo_alerta | data_criacao | data_atualizacao |
-| :---: | :---: | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :--- |
-| 1 | 5 | Estágio | Relatórios e reuniões do estágio supervisionado | #00695C | capa_estagio.png | ATIVA | 4 | 2026-03-10 08:20:00 | 2026-11-28 17:45:00 |
-| 2 | 1 | Projeto de Extensão | Oficinas do projeto de extensão na escola | #8E24AA | NULL | ATIVA | 3 | 2026-02-15 14:20:00 | 2026-10-05 11:20:00 |
-| 3 | 2 | Viagem de férias | Reservas, documentos e roteiro | #0277BD | capa_viagem.jpg | ARQUIVADA | 2 | 2026-01-12 10:20:00 | 2026-12-07 10:05:00 |
-| 4 | 3 | Faculdade | Disciplinas e trabalhos da graduação | #1565C0 | NULL | ATIVA | 5 | 2026-01-18 19:50:00 | 2026-10-08 22:10:00 |
-| 5 | 4 | Leituras | Livros para ler ao longo do ano | #6D4C41 | NULL | ATIVA | 1 | 2026-02-10 12:00:00 | NULL |
+| id | cliente_id | titulo | descricao | cor | imagem_capa | status | limite_acumulo_alerta | data_criacao | data_atualizacao |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | Faculdade | Disciplinas do semestre | #1F5FA8 | NULL | ATIVA | 5 | 2026-08-03 09:12 | 2026-11-20 18:40 |
+| 2 | 1 | Trabalho | Demandas do estágio | #2E7D32 | capa_trabalho.png | ATIVA | 3 | 2026-08-05 14:00 | NULL |
+| 3 | 2 | Pessoal | Academia, contas e compras | #C62828 | NULL | ARQUIVADA | 4 | 2026-09-10 20:30 | 2026-12-01 08:15 |
+| 4 | 2 | TCC | Etapas do trabalho de conclusão | #6A1B9A | capa_tcc.jpg | ATIVA | 2 | 2026-10-02 10:05 | NULL |
+| 5 | 3 | Monitoria | Atendimentos e listas da monitoria de Cálculo | #00838F | NULL | ATIVA | 6 | 2026-08-12 16:45 | 2026-09-30 11:20 |
+| 6 | 3 | Iniciação Científica | Leituras e experimentos do projeto de pesquisa | #EF6C00 | capa_ic.png | ATIVA | 4 | 2026-05-20 08:30 | 2026-11-02 21:10 |
+| 7 | 3 | Semestre 2026.1 | Disciplinas do semestre anterior | #546E7A | NULL | ARQUIVADA | 5 | 2026-02-16 07:50 | 2026-07-10 19:00 |
+| 8 | 4 | Estudos para concurso | Cronograma de revisão por matéria | #AD1457 | NULL | ATIVA | 10 | 2026-09-01 06:00 | NULL |
+| 9 | 4 | Casa | Tarefas domésticas da semana | #F9A825 | capa_casa.jpg | ATIVA | 3 | 2026-09-03 19:25 | 2026-10-15 09:40 |
+| 10 | 5 | Faculdade | Disciplinas e eventos do primeiro semestre | #283593 | NULL | ATIVA | 2 | 2026-11-05 13:15 | NULL |
 
 **O que a amostra mostra:**
-- Cada agenda tem um único `cliente_id`, e o cliente 6 não tem nenhuma agenda, o que mostra o mínimo zero do lado `(0, N)` de `Possui`.
-- Toda agenda foi criada depois do seu cliente, e toda `data_atualizacao` preenchida é posterior à `data_criacao`.
-- A agenda 3 está `ARQUIVADA` e foi arquivada em 2026-12-07, depois do último alerta cumulativo que recebeu (2026-12-06); as demais estão `ATIVA`.
-- A agenda 5 pertence ao cliente 4, inativo desde 2026-02-20: foi criada antes da inativação e não tem `data_atualizacao`, pois contas inativas não podem ser alteradas.
-- `NULL` aparece apenas em `imagem_capa` e `data_atualizacao`, `limite_acumulo_alerta` é sempre maior que zero e todas as cores estão em formato hexadecimal.
+- Os clientes 1 a 4 têm mais de uma agenda e o cliente 5 tem uma, o que ilustra o lado N de `Possui`: um cliente, várias agendas, cada uma com um único `cliente_id`.
+- O título "Faculdade" aparece em agendas de clientes diferentes (1 e 10) e com cores diferentes: `titulo` não serve de chave e não determina `cor`.
+- As agendas 3 e 7 estão `ARQUIVADA`; as demais estão `ATIVA`.
+- `NULL` aparece apenas em `imagem_capa` e `data_atualizacao`, e toda `data_atualizacao` preenchida é posterior à `data_criacao`.
+- `limite_acumulo_alerta` é sempre maior que zero, e todas as cores estão em formato hexadecimal.
 - Não há coluna `progresso`: ele é obtido pela segunda consulta abaixo.
 
 # Consultas em Linguagem Natural:
