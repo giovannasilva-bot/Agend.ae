@@ -126,7 +126,7 @@ classDiagram
     Cliente "1" *-- "0..*" Agenda : possui (composição)
     Cliente "1" *-- "1" HCliente : possui (composição)
     NivelAcesso ..> TipoNivelAcesso : usa (valores de referência / seed)
-    AlertaMonitoramento "1*" o-- "1" Permissao : possui (agregação)
+    AlertaMonitoramento "1" -- "1" Permissao : associacao
 ```
 
 <br>

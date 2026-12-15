@@ -80,7 +80,7 @@ Representa uma autorização específica para executar determinada ação ou ace
 <br>
 
 ## Relacionamentos e Cardinalidades
-
+> Apenas entre as entidades deste mesmo domínio, demais relações estão presentes no diagrama geral.
 ### Relacionamento entre Administrador e Nível de Acesso (`Possui`)
 * **Descrição:** Todo administrador deve estar vinculado a um nível de acesso para que o sistema saiba quais ações ele pode realizar.
 * **Cardinalidade:**
