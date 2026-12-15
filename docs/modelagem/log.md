@@ -136,8 +136,7 @@ A geração de registros de `LogAdmin` integra-se diretamente aos decorators de 
 @auth_token
 @require_permission("admin.permissoes.editar")
 @log_register(acao="ALTERAR_PERMISSAO", severidade="ALERTA")
-async def alterar_permissao(request: Request, id: int):
-    ...
+async def alterar_permissao(request: Request, id: int): ...
 ```
 
 ```python
@@ -145,8 +144,7 @@ async def alterar_permissao(request: Request, id: int):
 @auth_token
 @require_permission("admin.bloquear")
 @log_register(acao="BLOQUEAR_USUARIO", severidade="CRITICO")
-async def bloquear_usuario(request: Request, id: int):
-    ...
+async def bloquear_usuario(request: Request, id: int): ...
 ```
 
 ## Fluxo de Execução do Decorator
