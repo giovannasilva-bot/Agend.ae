@@ -6,6 +6,7 @@ from .aviso import Aviso
 # ---------------------------
 # Classes Externas: Estão modeladas assim enquanto não há desenvolvimento delas.
 
+
 @dataclass(kw_only=True)
 class Tarefa:
     """Classe auxiliar para simular relação, será removida posteriormente."""
@@ -13,6 +14,7 @@ class Tarefa:
     id: int | None = field(default=None)
     titulo: str
     data_limite: datetime
+
 
 # ----------------------------
 @dataclass(kw_only=True)

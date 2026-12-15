@@ -27,6 +27,4 @@ class AlertaCumulativo(Alerta):
     def __post_init__(self) -> None:
         super().__post_init__()
         if self.total_tarefas_vencidas <= 0:
-            raise ValueError(
-                "O total de tarefas vencidas deve ser maior que zero."
-            )
+            raise ValueError("O total de tarefas vencidas deve ser maior que zero.")

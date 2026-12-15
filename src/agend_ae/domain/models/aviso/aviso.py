@@ -5,6 +5,7 @@ from datetime import datetime
 # ---------------------------
 # Classes Externas: Estão modeladas assim enquanto não há desenvolvimento delas.
 
+
 @dataclass(kw_only=True)
 class TimestampMixin:
     """Classe auxiliar para simular relação, será removida posteriormente."""

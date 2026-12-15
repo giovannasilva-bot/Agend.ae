@@ -21,7 +21,6 @@ from agend_ae.domain.models.aviso.alerta_monitoramento import Admin, Permissao
 from agend_ae.domain.models.aviso.alerta_normal import Tarefa
 from agend_ae.domain.models.aviso.mensagem_monitoramento import LogAdmin
 
-
 # ---------- Fábricas ----------
 
 
@@ -249,7 +248,6 @@ def test_lembrete_calcula_horario_envio_subtraindo_antecedencia() -> None:
     lembrete = criar_lembrete(tarefa=tarefa, antecedencia_horas=3)
 
     assert lembrete.calcular_horario_envio() == prazo - timedelta(hours=3)
-
 
 
 # ---------- AlertaNormal ----------
