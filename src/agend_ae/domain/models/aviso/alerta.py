@@ -26,5 +26,10 @@ class Alerta(Aviso, ABC):
     prioridade: Prioridade
     lida: bool = field(default=False)
 
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if type(self) is Alerta:
+            raise TypeError("Alerta é abstrata e não pode ser instanciada")
+
     def marcar_como_lida(self) -> None:
         self.lida = True
