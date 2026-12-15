@@ -156,7 +156,7 @@ classDiagram
     TimestampMixin <|-- Quadro
     TimestampMixin <|-- Tarefa
  
-    Agenda "1" *-- "1..*" Quadro : possui
+    Agenda "1" *-- "1..*" Quadro : organiza
     Quadro "1" *-- "0..*" Tarefa : contém
     Tarefa --> Prioridade : tem
     Tarefa "1" *-- "0..1" AlertaNormal : possui
