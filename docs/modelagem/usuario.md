@@ -39,7 +39,7 @@ O moderador da plataforma, responsável por fazer o acompanhamento do estado do 
 - Um `Admin` possui um único `NivelAcesso`, mas um `NivelAcesso` pode estar relacionado a 0 ou N `Admins`.
 - Um `Admin` só pode acessar funcionalidades cujas permissões estejam associadas ao seu nível de acesso.
 - O Histórico de `Admin` (`HAdmin`) é persistido mesmo depois que o `Admin` foi removido.
-- Possui relacionamento de agregação N:N com `AlertaMonitoramento`.
+- Possui relacionamento de agregação N:N com `AlertaMonitoramento` e associação com `MensagemMonitoramento`.
 - Herda atributos de registro temporal de `TimestampMixin`.
 
 ### NivelAcesso:
