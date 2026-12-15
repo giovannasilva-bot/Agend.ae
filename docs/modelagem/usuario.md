@@ -91,6 +91,7 @@ classDiagram
     class Cliente {
         #data_nascimento: Date
         +/idade: int
+        +get_idade() int
     }
 
     class Admin {
@@ -162,6 +163,5 @@ Utilizará três decorators:
 @auth_token
 @require_permission("admin.permissoes.editar")
 @log_register(acao="ALTERAR_PERMISSAO", severidade="ALERTA")
-async def alterar_permissao(request: Request, id: int):
-    ...
+async def alterar_permissao(request: Request, id: int): ...
 ```
