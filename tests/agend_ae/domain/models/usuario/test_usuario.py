@@ -20,10 +20,8 @@ from agend_ae.domain.models.usuario import cliente as cliente_module
 class HAdmin:
     """Classe auxiliar que será removida futuramente"""
 
-
 class HCliente:
     """Classe auxiliar que será removida futuramente"""
-
 
 class Agenda:
     """Classe auxiliar que será removida futuramente"""
@@ -142,7 +140,9 @@ def test_campos_obrigatorios_de_usuario(campo: str) -> None:
         (date(2000, 6, 16), 25),  # aniversário é amanhã
     ],
 )
-def test_idade_considera_o_aniversario(nascimento: date, idade_esperada: int) -> None:
+def test_idade_considera_o_aniversario(
+    nascimento: date, idade_esperada: int
+) -> None:
     cliente = criar_cliente(data_nascimento=nascimento)
 
     assert cliente.get_idade() == idade_esperada
