@@ -2,7 +2,13 @@
 
 import pytest
 
-from agend_ae.domain.models.agenda import StatusAgenda
+from agend_ae.domain.models.agenda import (
+    AgendaArquivadaError,
+    AgendaError,
+    StatusAgenda,
+    TransicaoStatusInvalidaError,
+    UltimoQuadroError,
+)
 
 # ---------- StatusAgenda ----------
 
@@ -22,3 +28,13 @@ def test_membro_inexistente_levanta_erro() -> None:
     # A busca diferencia maiúsculas de minúsculas: "Ativa" não é um valor válido
     with pytest.raises(ValueError):
         StatusAgenda("Ativa")
+
+
+# ---------- Exceções ----------
+
+
+@pytest.mark.parametrize(
+    "excecao", [AgendaArquivadaError, TransicaoStatusInvalidaError, UltimoQuadroError]
+)
+def test_excecoes_herdam_de_agenda_error(excecao: type[Exception]) -> None:
+    assert issubclass(excecao, AgendaError)
