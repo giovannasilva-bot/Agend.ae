@@ -16,13 +16,16 @@ class TimestampMixin:
     data_criacao: datetime
     data_atualizacao: datetime | None
 
+
 @dataclass
 class Agenda:
     """Classe auxiliar para simular relação, será removida posteriormente"""
 
+
 @dataclass
 class HCliente:
     """Classe auxiliar para simular relação, será removida posteriormente"""
+
 
 # ----------------------------
 

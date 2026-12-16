@@ -5,43 +5,47 @@
 
 ---
 
-# DER:
+# DER
 
 ![DER do Domínio de Log](../assets/DER_dominio_log.png)
+
 ---
 
-# Esquema Relacional:
+# Esquema Relacional
 
 ![Esquema Relacional do Domínio de Log](../assets/ER_dominio_log.png)
 
-A especialização foi mapeada utilizando uma tabela para a superclasse `LOG` e uma tabela para cada subtipo. O atributo `id` dos subtipos é simultaneamente chave primária e chave estrangeira para `LOG`.
+A especialização foi mapeada utilizando uma tabela para cada subtipo concreto: `LogCliente` e `LogAdmin`. Os atributos comuns aos registros de auditoria são incorporados diretamente nessas tabelas, sem a criação de uma tabela física para a superclasse `Log`.
 
 As colunas `h_cliente_id` e `h_admin_id` são chaves estrangeiras introduzidas no mapeamento relacional para implementar os relacionamentos `REGISTRA`. Elas não são atributos próprios das entidades no DER conceitual; representam, no esquema relacional, as associações apresentadas no modelo conceitual.
 
 ## Relações
 
-- **LOG**(`id` PK, `data_hora`, `acao`, `descricao`, `ip_origem`, `status_sucesso`, `severidade`)
-- **H_CLIENTE**(`id` PK, `cliente_id`)
-- **LOG_CLIENTE**(`id` PK/FK → LOG.`id`, `h_cliente_id` FK → H_CLIENTE.`id`, `entidade_afetada`, `entidade_id`)
-- **H_ADMIN**(`id` PK, `id_admin`)
-- **LOG_ADMIN**(`id` PK/FK → LOG.`id`, `h_admin_id` FK → H_ADMIN.`id`, `id_admin`, `nivel_acesso_nome`, `permissao_chave`, `alvo_id`)
+- **HCliente**(`id` PK, `cliente_id` FK externa UNIQUE NOT NULL, `data_criacao` NOT NULL DEFAULT CURRENT_TIMESTAMP)
+- **LogCliente**(`id` PK, `h_cliente_id` FK NOT NULL → HCliente.`id`, `data_hora` NOT NULL, `acao` NOT NULL, `descricao`, `ip_origem`, `status_sucesso` NOT NULL, `severidade` NOT NULL, `entidade_afetada`, `entidade_id`)
+- **HAdmin**(`id` PK, `admin_id` FK externa UNIQUE NULL, `data_criacao` NOT NULL DEFAULT CURRENT_TIMESTAMP)
+- **LogAdmin**(`id` PK, `h_admin_id` FK NOT NULL → HAdmin.`id`, `id_admin` NOT NULL, `data_hora` NOT NULL, `acao` NOT NULL, `descricao`, `ip_origem`, `status_sucesso` NOT NULL, `severidade` NOT NULL, `nivel_acesso_nome`, `permissao_chave`, `alvo_id`)
 
-**Referências externas:** `H_CLIENTE.cliente_id`, `H_ADMIN.id_admin` e `LOG_ADMIN.id_admin` identificam registros do Domínio de Usuário, mas não são chaves estrangeiras para tabelas locais deste esquema separado. Essa decisão também evita que a remoção de um administrador apague ou inviabilize a preservação dos registros de auditoria.
+**Referências externas:** `HCliente.cliente_id`, `HAdmin.admin_id` e `LogAdmin.id_admin` identificam registros do Domínio de Usuário. Essas referências não são chaves estrangeiras para tabelas locais deste esquema separado.
 
-**Unicidade:** `cliente_id` em `H_CLIENTE` e `id_admin` em `H_ADMIN` não são únicos, pois um cliente ou administrador pode possuir vários históricos.
+**Unicidade:** `HCliente.cliente_id` é único e obrigatório, garantindo um único histórico por cliente. `HAdmin.admin_id` é único, mas pode ser nulo após a remoção do administrador. Já `LogAdmin.id_admin` identifica o administrador responsável por cada registro de auditoria e permanece armazenado para preservar a identificação histórica da autoria da ação.
+
+**Preservação dos registros:** a exclusão de um cliente remove seu histórico e os respectivos registros de `LogCliente`, conforme a regra de integração entre os domínios. A remoção de um administrador não remove seu histórico nem os registros de `LogAdmin`; apenas `HAdmin.admin_id` passa a ser nulo.
 
 ---
 
 # MER textual
 
-## Visão geral:
+## Visão geral
 
-O **Domínio de Log** descreve como a plataforma **Agend.ae** registra e organiza eventos para fins de auditoria e rastreabilidade. A modelagem utiliza a classe/entidade geral `LOG`, que reúne os dados comuns aos registros, e duas especializações:
+O **Domínio de Log** descreve como a plataforma **Agend.ae** registra e organiza eventos para fins de auditoria e rastreabilidade. A modelagem utiliza a entidade geral `Log` como conceito de organização dos atributos comuns, com duas especializações:
 
 1. **LogCliente:** registra ações realizadas pelos clientes, identificando a entidade afetada e o respectivo registro.
 2. **LogAdmin:** registra ações administrativas, identificando o administrador responsável, seu nível de acesso, a permissão utilizada e o alvo da ação.
 
-Os registros são organizados em históricos específicos: `H_CLIENTE` e `H_ADMIN`. Este documento mantém o domínio separado do Domínio de Usuário; portanto, `CLIENTE` e `ADMIN` não são representados como entidades no DER de Log. Seus identificadores são mantidos como referências externas.
+No esquema relacional, os atributos comuns são incorporados diretamente nas tabelas `LogCliente` e `LogAdmin`, sem uma tabela física para a superclasse `Log`.
+
+Os registros são organizados em históricos específicos: `HCliente` e `HAdmin`. Este documento mantém o domínio separado do Domínio de Usuário; portanto, `Cliente` e `Admin` não são representados como entidades no DER de Log. Seus identificadores são mantidos como referências externas.
 
 ## Entidades e Atributos
 
@@ -59,21 +63,21 @@ Representa a entidade geral que reúne os atributos comuns aos registros de audi
 
 ### LogCliente
 
-Representa os registros de auditoria referentes às ações realizadas pelos clientes na plataforma. Herda os atributos da entidade `Log`.
+Representa os registros de auditoria referentes às ações realizadas pelos clientes na plataforma. Herda conceitualmente os atributos comuns da entidade `Log`. Seus registros são imutáveis e não podem ser editados ou excluídos individualmente pela aplicação.
 
-- **Identificador (`id`):** identifica o registro especializado e referencia o registro correspondente em `Log` (chave primária e estrangeira).
+- **Identificador (`id`):** código único que identifica o registro de auditoria de cliente (chave primária).
 - **Entidade Afetada (`entidade_afetada`):** identifica o tipo de entidade ou recurso que foi modificado pela ação.
 - **Identificador da Entidade (`entidade_id`):** identifica o registro específico da entidade afetada.
 - **Identificador do Histórico (`h_cliente_id`):** coluna de chave estrangeira criada no esquema relacional para implementar o relacionamento `REGISTRA` com `HCliente`; não é atributo próprio de `LogCliente` no DER conceitual.
 
 ### LogAdmin
 
-Representa os registros de auditoria referentes às ações realizadas pelos administradores. Herda os atributos da entidade `Log`.
+Representa os registros de auditoria referentes às ações realizadas pelos administradores. Herda conceitualmente os atributos comuns da entidade `Log`. Seus registros são imutáveis e não podem ser editados ou excluídos pela aplicação.
 
-- **Identificador (`id`):** identifica o registro especializado e referencia o registro correspondente em `Log` (chave primária e estrangeira).
-- **Identificador do Administrador (`id_admin`):** identifica o administrador responsável pela ação por meio de uma referência externa ao Domínio de Usuário.
-- **Nome do Nível de Acesso (`nivel_acesso_nome`):** registra o nível de acesso do administrador no momento da operação.
-- **Chave da Permissão (`permissao_chave`):** identifica a permissão utilizada para executar a ação administrativa.
+- **Identificador (`id`):** código único que identifica o registro de auditoria administrativa (chave primária).
+- **Identificador do Administrador (`id_admin`):** identifica o administrador responsável pela ação por meio de uma referência externa ao Domínio de Usuário. É mantido no registro para preservar a autoria histórica, mesmo após a remoção do administrador.
+- **Nome do Nível de Acesso (`nivel_acesso_nome`):** armazena o nome do nível de acesso do administrador no momento da operação, preservando o contexto histórico mesmo que o nível seja alterado posteriormente.
+- **Chave da Permissão (`permissao_chave`):** armazena a chave da permissão utilizada na ação administrativa, preservando o contexto histórico mesmo que a permissão seja alterada ou removida posteriormente.
 - **Identificador do Alvo (`alvo_id`):** identifica o alvo da ação administrativa.
 - **Identificador do Histórico (`h_admin_id`):** coluna de chave estrangeira criada no esquema relacional para implementar o relacionamento `REGISTRA` com `HAdmin`; não é atributo próprio de `LogAdmin` no DER conceitual.
 
@@ -82,20 +86,26 @@ Representa os registros de auditoria referentes às ações realizadas pelos adm
 Representa o histórico responsável por agrupar os registros de auditoria associados a um cliente.
 
 - **Identificador (`id`):** código único que identifica cada histórico de cliente (chave primária).
-- **Identificador do Cliente (`cliente_id`):** referência externa ao cliente correspondente no Domínio de Usuário. Não é único, pois um cliente pode possuir vários históricos.
+- **Identificador do Cliente (`cliente_id`):** referência externa ao cliente correspondente no Domínio de Usuário. É único e obrigatório, garantindo que cada cliente possua apenas um histórico.
+- **Data de Criação (`data_criacao`):** registra a data e hora de criação do histórico, sendo obrigatória e gerada automaticamente com o horário atual.
+- **Última Edição (`ultima_edicao`):** atributo derivado, obtido a partir da data e hora do registro mais recente em `LogCliente`. Não é armazenado como coluna.
 
 ### HAdmin
 
 Representa o histórico responsável por agrupar os registros de auditoria associados a um administrador.
 
 - **Identificador (`id`):** código único que identifica cada histórico administrativo (chave primária).
-- **Identificador do Administrador (`id_admin`):** referência externa ao administrador correspondente no Domínio de Usuário. Não é único, pois um administrador pode possuir vários históricos.
+- **Identificador do Administrador (`admin_id`):** referência externa ao administrador correspondente no Domínio de Usuário. É único e pode ser nulo após a remoção do administrador.
+- **Administrador Existente (`admin_existe`):** atributo derivado que indica se o administrador ainda existe. É verdadeiro quando `admin_id` possui valor e falso quando é nulo. Não é armazenado como coluna.
+- **Data de Criação (`data_criacao`):** registra a data e hora de criação do histórico, sendo obrigatória e gerada automaticamente com o horário atual.
+- **Última Edição (`ultima_edicao`):** atributo derivado, obtido a partir da data e hora do registro mais recente em `LogAdmin`. Não é armazenado como coluna.
 
 ## Relacionamentos e Cardinalidades
 
-### Especialização de Log 
+### Especialização de Log
 
 - **Regra prática:** um evento de cliente é representado em `LogCliente`; um evento administrativo é representado em `LogAdmin`. Não existem registros genéricos sem subtipo nem registros simultaneamente dos dois subtipos.
+- **Mapeamento relacional:** os atributos comuns de `Log` são incorporados às tabelas dos subtipos concretos. Portanto, não existe uma tabela física `Log` no esquema relacional.
 
 ### Relacionamento entre HCliente e LogCliente (`Registra`)
 
@@ -115,23 +125,24 @@ Representa o histórico responsável por agrupar os registros de auditoria assoc
 
 ### Referências ao Domínio de Usuário
 
-- Um cliente pode possuir vários históricos `HCliente`; cada `HCliente` identifica um cliente por `cliente_id`.
-- Um administrador pode possuir vários históricos `HAdmin`; cada `HAdmin` identifica um administrador por `id_admin`.
+- Cada `Cliente` possui exatamente um histórico `HCliente`, identificado por `cliente_id`. Cada `HCliente` pertence a exatamente um `Cliente`.
+- Cada administrador possui exatamente um histórico `HAdmin`. Enquanto o administrador existir, `admin_id` identifica esse administrador; após sua remoção, o atributo recebe valor nulo (`NULL`), sem excluir o histórico.
 - Como o DER de Log foi definido como separado, essas referências são documentadas, mas os relacionamentos com as entidades `Cliente` e `Admin` não são desenhados neste domínio.
 
 ## Regras de Negócio e Restrições de Integridade
 
 1. **Especialização Total e Disjunta:** todo registro de `Log` deve pertencer a `LogCliente` ou `LogAdmin`, nunca aos dois simultaneamente.
-2. **Imutabilidade dos Registros:** os registros de log não podem ser editados manualmente após sua criação, preservando a confiabilidade das informações de auditoria.
+2. **Imutabilidade dos Registros:** os registros de log não podem ser editados manualmente após sua criação, preservando a confiabilidade das informações de auditoria. A aplicação não deve disponibilizar operações de atualização ou exclusão individual desses registros.
 3. **Registro Automático de Data e Hora:** o atributo `data_hora` deve ser gerado automaticamente no padrão UTC no momento da persistência.
 4. **Registro de Sucessos e Falhas:** o atributo `status_sucesso` deve indicar se a operação foi concluída ou se ocorreu uma falha relevante para auditoria.
 5. **Identificação sem E-mail:** os registros não devem armazenar o e-mail do responsável. A identificação deve utilizar os identificadores próprios das entidades, evitando manter no log um dado de contato que pode ser alterado posteriormente.
 6. **Separação dos Registros:** ações de clientes devem ser registradas em `LogCliente`, enquanto ações administrativas devem ser registradas em `LogAdmin`.
-7. **Histórico de Cliente:** a exclusão de um `Cliente` remove em cascata seus históricos `HCliente` e, consequentemente, os registros de `LogCliente` associados, conforme a regra de integração descrita no domínio.
-8. **Preservação do Histórico Administrativo:** os registros de `LogAdmin` não devem ser removidos em cascata. Eles permanecem persistidos em `HAdmin` mesmo após a inativação ou remoção do administrador responsável.
+7. **Histórico de Cliente:** a exclusão de um `Cliente` remove em cascata seu histórico `HCliente` e, consequentemente, os registros de `LogCliente` associados.
+8. **Preservação do Histórico Administrativo:** após a remoção de um administrador, o atributo `HAdmin.admin_id` deve receber valor nulo (`NULL`), preservando o histórico administrativo. Os registros de `LogAdmin` não devem ser removidos em cascata e devem permanecer armazenados.
 9. **Restrição de Consulta Administrativa:** somente administradores com nível de acesso `ANALISTA` ou `MASTER` podem consultar registros de `LogAdmin` de outros administradores.
-10. **Múltiplos Históricos:** um cliente ou administrador pode possuir vários históricos. Portanto, `HCliente.cliente_id` e `HAdmin.id_admin` não possuem restrição de unicidade.
+10. **Unicidade dos Históricos:** cada cliente pode possuir apenas um histórico `HCliente`, e cada administrador pode possuir apenas um histórico `HAdmin`. Os atributos `HCliente.cliente_id` e `HAdmin.admin_id` devem ser únicos. O atributo `HAdmin.admin_id` pode ser nulo após a remoção do administrador.
 11. **Vínculo dos Logs:** cada `LogCliente` deve estar associado a um único `HCliente`, e cada `LogAdmin` a um único `HAdmin`.
+12. **Preservação da Autoria Administrativa:** `LogAdmin.id_admin` deve permanecer preenchido nos registros históricos, mesmo após a remoção do administrador. Esse identificador não deve ser confundido com `HAdmin.admin_id`, que pode receber `NULL`.
 
 ---
 
@@ -139,24 +150,23 @@ Representa o histórico responsável por agrupar os registros de auditoria assoc
 
 > **Observação:** a análise abaixo considera o esquema relacional proposto nesta modelagem. A confirmação formal das formas normais depende das dependências funcionais e das restrições efetivamente implementadas no banco.
 
-## 1FN:
+## 1FN
 
 Atomicidade verificada dos atributos apresentados.
 
-**Justificativa:** os atributos de `LOG`, `LOG_CLIENTE`, `LOG_ADMIN`, `H_CLIENTE` e `H_ADMIN` representam valores individuais. Não há indicação de atributos multivalorados ou listas armazenadas em uma única coluna.
+**Justificativa:** os atributos de `LogCliente`, `LogAdmin`, `HCliente` e `HAdmin` representam valores individuais. Não há indicação de atributos multivalorados ou listas armazenadas em uma única coluna. A coleção de registros de log de cada histórico é representada por registros próprios relacionados por chaves estrangeiras, e não por uma coleção armazenada em uma coluna.
 
-## 2FN:
+## 2FN
 
 Ausência de dependência funcional parcial e conformidade com a **1FN**.
 
-**Justificativa:** as relações propostas utilizam chaves primárias simples (`id`) nas tabelas principais e nos históricos. Nas tabelas de especialização, `id` é a chave primária e também referencia `LOG.id`. Não há chave primária composta com atributos não chave dependentes apenas de parte da chave.
+**Justificativa:** as relações propostas utilizam chaves primárias simples (`id`) nas tabelas `LogCliente`, `LogAdmin`, `HCliente` e `HAdmin`. Não há chave primária composta com atributos não chave dependentes apenas de parte da chave.
 
-## 3FN:
+## 3FN
 
 Ausência de dependência funcional transitiva e conformidade com a **2FN**.
 
-**Justificativa:** no esquema proposto, os atributos descritivos de cada registro dependem da chave primária da respectiva relação. Os dados de nível de acesso e permissão registrados em `LOG_ADMIN` representam o contexto da ação no momento em que ocorreu, conforme a finalidade de auditoria histórica descrita para o domínio.
-
+**Justificativa:** os atributos descritivos de cada registro dependem da chave primária da respectiva relação. Os dados de nível de acesso e permissão armazenados em `LogAdmin` representam o contexto da ação no momento em que ocorreu, preservando a informação histórica mesmo que esses dados sejam alterados posteriormente. Os atributos derivados `admin_existe` e `ultima_edicao` não são armazenados como colunas.
 
 ---
 
@@ -164,14 +174,14 @@ Ausência de dependência funcional transitiva e conformidade com a **2FN**.
 
 *Desejo saber quais ações foram realizadas por determinado administrador.*
 
-- **Tabelas utilizadas:** `LOG_ADMIN`, `LOG` e `H_ADMIN`.
-- Consulta-se `LOG_ADMIN`, filtrando pelo atributo `id_admin` correspondente ao administrador desejado.
-- Relaciona-se `LOG_ADMIN` com `LOG` por meio de `id`.
+- **Tabelas utilizadas:** `LogAdmin` e `HAdmin`.
+- Consulta-se `LogAdmin`, filtrando pelo atributo `id_admin` correspondente ao administrador desejado.
+- Relaciona-se `LogAdmin` com `HAdmin` por meio de `h_admin_id`.
 - Podem ser apresentados `acao`, `descricao`, `data_hora`, `status_sucesso` e `severidade` para detalhar as operações realizadas.
 
 *Desejo encontrar os registros de auditoria relacionados a uma entidade específica.*
 
-- **Tabelas utilizadas:** `LOG_CLIENTE` e `LOG`.
-- Consulta-se `LOG_CLIENTE`, filtrando pelos atributos `entidade_afetada` e `entidade_id`.
-- Relaciona-se com `LOG` por meio de `LOG_CLIENTE.id = LOG.id` para recuperar a data, a ação, a descrição, o IP de origem, o status e a severidade.
-
+- **Tabelas utilizadas:** `LogCliente` e `HCliente`.
+- Consulta-se `LogCliente`, filtrando pelos atributos `entidade_afetada` e `entidade_id`.
+- Relaciona-se `LogCliente` com `HCliente` por meio de `h_cliente_id`.
+- Podem ser apresentados `acao`, `descricao`, `data_hora`, `ip_origem`, `status_sucesso` e `severidade` para detalhar os registros encontrados.
