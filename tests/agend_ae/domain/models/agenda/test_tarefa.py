@@ -8,19 +8,34 @@ from agend_ae.domain.models.agenda.quadro import Quadro
 from agend_ae.domain.models.agenda.tarefa import Tarefa
 
 
-def _quadro(quadro_id: int | None = 1) -> Quadro:
+def _quadro(quadro_id: int | None = 1, ordem: int = 1) -> Quadro:
     """Cria um quadro de teste; `quadro_id=None` simula um quadro ainda não salvo."""
-    return Quadro(id=quadro_id, agenda_id=1, ordem=1, titulo="Quadro")
+    return Quadro(
+        id=quadro_id,
+        agenda_id=1,
+        ordem=ordem,
+        titulo="Quadro",
+        cor="#FFFFFF",
+    )
 
 
-def _tarefa(quadro_id: int = 1, limite: datetime | None = None) -> Tarefa:
+def _tarefa(
+    quadro_id: int = 1,
+    ordem: int = 1,
+    limite: datetime | None = None,
+) -> Tarefa:
     """Cria uma tarefa de teste; sem `limite`, o prazo é daqui a um dia."""
     return Tarefa(
         quadro_id=quadro_id,
-        ordem=1,
+        ordem=ordem,
         titulo="Tarefa",
+        cor="#FFFFFF",
         prioridade=Prioridade.ALTA,
-        data_limite=limite or datetime.now(UTC) + timedelta(days=1),
+        data_limite=(
+            limite
+            if limite is not None
+            else datetime.now(UTC) + timedelta(days=1)
+        ),
     )
 
 
@@ -34,7 +49,6 @@ class _QuadroQueRecusa(Quadro):
 
 def _utc_ingenua(**delta: float) -> datetime:
     """Retorna agora (UTC) somado ao intervalo dado, sem fuso, como as datas lidas do banco."""
-    """Data sem fuso, em UTC, como as lidas do banco."""
     return datetime.now(UTC).replace(tzinfo=None) + timedelta(**delta)
 
 
@@ -122,7 +136,13 @@ def test_mover_tarefa_nunca_associada() -> None:
 def test_mover_restaura_origem_quando_destino_recusa() -> None:
     """Se o destino recusar a tarefa, ela volta à origem com o `quadro_id` original."""
     origem, tarefa = _quadro(1), _tarefa(quadro_id=1)
-    destino = _QuadroQueRecusa(id=2, agenda_id=1, ordem=2, titulo="Destino")
+    destino = _QuadroQueRecusa(
+        id=2,
+        agenda_id=1,
+        ordem=2,
+        titulo="Destino",
+        cor="#FFFFFF",
+    )
     origem.adicionar_tarefa(tarefa)
     with pytest.raises(ValueError, match="tarefa recusada pelo destino"):
         tarefa.mover_para(destino)
@@ -134,7 +154,13 @@ def test_mover_restaura_origem_quando_destino_recusa() -> None:
 def test_tarefa_continua_consistente_apos_mover_recusado() -> None:
     """Após um movimento recusado, a tarefa ainda pode ser movida normalmente."""
     origem, outro, tarefa = _quadro(1), _quadro(3), _tarefa(quadro_id=1)
-    destino = _QuadroQueRecusa(id=2, agenda_id=1, ordem=2, titulo="Destino")
+    destino = _QuadroQueRecusa(
+        id=2,
+        agenda_id=1,
+        ordem=2,
+        titulo="Destino",
+        cor="#FFFFFF",
+    )
     origem.adicionar_tarefa(tarefa)
     with pytest.raises(ValueError, match="tarefa recusada pelo destino"):
         tarefa.mover_para(destino)
@@ -192,6 +218,96 @@ def test_vencimento_com_data_com_fuso() -> None:
     passado = (datetime.now(UTC) - timedelta(hours=1)).astimezone(fortaleza)
     assert not _tarefa(limite=futuro).esta_vencida()
     assert _tarefa(limite=passado).esta_vencida()
+
+
+class _QuadroQueFalhaAposAdicionar(Quadro):
+    """Simula uma falha depois de modificar parcialmente a associação."""
+
+    def adicionar_tarefa(self, tarefa: Tarefa) -> None:
+        super().adicionar_tarefa(tarefa)
+        raise RuntimeError("falha após adicionar")
+
+
+def test_mover_para_restaura_origem_apos_falha_parcial() -> None:
+    """Uma inclusão parcial no destino deve ser desfeita."""
+    origem = _quadro(1)
+    destino = _QuadroQueFalhaAposAdicionar(
+        id=2,
+        agenda_id=1,
+        ordem=2,
+        titulo="Destino",
+        cor="#FFFFFF",
+    )
+    tarefa = _tarefa(quadro_id=1)
+
+    origem.adicionar_tarefa(tarefa)
+
+    with pytest.raises(RuntimeError, match="falha após adicionar"):
+        tarefa.mover_para(destino)
+
+    assert origem.listar_tarefas() == [tarefa]
+    assert destino.listar_tarefas() == []
+    assert tarefa.quadro_id == 1
+    assert tarefa._quadro is origem
+
+
+def test_mover_tarefa_sem_origem_restaura_quadro_id_apos_falha() -> None:
+    """Uma tarefa sem associação preserva o quadro_id original."""
+    destino = _QuadroQueRecusa(
+        id=2,
+        agenda_id=1,
+        ordem=2,
+        titulo="Destino",
+        cor="#FFFFFF",
+    )
+    tarefa = _tarefa(quadro_id=1)
+
+    with pytest.raises(ValueError, match="tarefa recusada"):
+        tarefa.mover_para(destino)
+
+    assert tarefa.quadro_id == 1
+    assert tarefa._quadro is None
+    assert destino.listar_tarefas() == []
+
+
+@pytest.mark.parametrize("ordem", [True, 1.5, "2"])
+def test_ordem_com_tipo_invalido_falha(ordem: object) -> None:
+    """A ordem aceita exclusivamente inteiros, exceto booleanos."""
+    with pytest.raises(TypeError, match="número inteiro"):
+        _tarefa(ordem=ordem)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("quadro_id", [0, -1])
+def test_quadro_id_invalido_falha(quadro_id: int) -> None:
+    """O identificador do quadro deve ser positivo."""
+    with pytest.raises(ValueError, match="maior ou igual a 1"):
+        _tarefa(quadro_id=quadro_id)
+
+
+def test_prioridade_invalida_falha() -> None:
+    """A prioridade deve pertencer ao tipo Prioridade."""
+    with pytest.raises(TypeError, match="instância de Prioridade"):
+        Tarefa(
+            quadro_id=1,
+            ordem=1,
+            titulo="Tarefa",
+            cor="#FFFFFF",
+            prioridade="ALTA",  # type: ignore[arg-type]
+            data_limite=datetime.now(UTC),
+        )
+
+
+def test_data_limite_invalida_falha() -> None:
+    """O prazo deve ser informado como datetime."""
+    with pytest.raises(TypeError, match="data_limite"):
+        Tarefa(
+            quadro_id=1,
+            ordem=1,
+            titulo="Tarefa",
+            cor="#FFFFFF",
+            prioridade=Prioridade.ALTA,
+            data_limite="2026-12-31",  # type: ignore[arg-type]
+        )
 
 
 @pytest.mark.skipif(not hasattr(time, "tzset"), reason="tzset indisponível")

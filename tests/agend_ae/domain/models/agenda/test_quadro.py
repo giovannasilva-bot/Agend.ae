@@ -9,17 +9,32 @@ from agend_ae.domain.models.agenda.tarefa import Tarefa
 
 def _quadro(quadro_id: int | None = 1, ordem: int = 1) -> Quadro:
     """Cria um quadro de teste; `quadro_id=None` simula um quadro ainda não salvo."""
-    return Quadro(id=quadro_id, agenda_id=1, ordem=ordem, titulo="Quadro")
+    return Quadro(
+        id=quadro_id,
+        agenda_id=1,
+        ordem=ordem,
+        titulo="Quadro",
+        cor="#FFFFFF",
+    )
 
 
-def _tarefa(quadro_id: int = 1, ordem: int = 1) -> Tarefa:
-    """Cria uma tarefa de teste com prazo futuro, associada por `quadro_id` ao quadro indicado."""
+def _tarefa(
+    quadro_id: int = 1,
+    ordem: int = 1,
+    limite: datetime | None = None,
+) -> Tarefa:
+    """Cria uma tarefa de teste; sem `limite`, o prazo é daqui a um dia."""
     return Tarefa(
         quadro_id=quadro_id,
         ordem=ordem,
         titulo="Tarefa",
+        cor="#FFFFFF",
         prioridade=Prioridade.ALTA,
-        data_limite=datetime.now(UTC) + timedelta(days=1),
+        data_limite=(
+            limite
+            if limite is not None
+            else datetime.now(UTC) + timedelta(days=1)
+        ),
     )
 
 
@@ -138,3 +153,41 @@ def test_ordem_invalida_na_construcao_ou_atribuicao_falha() -> None:
     with pytest.raises(ValueError, match="maior ou igual a 1"):
         quadro.ordem = -7
     assert quadro.ordem == 1
+
+
+def test_id_com_tipo_invalido_falha() -> None:
+    """O identificador do quadro não aceita booleanos."""
+    with pytest.raises(TypeError, match="número inteiro"):
+        _quadro(quadro_id=True)  # type: ignore[arg-type]
+
+
+def test_remover_tarefa_com_associacao_inconsistente_falha() -> None:
+    """A remoção não deve alterar uma associação inconsistente."""
+    quadro, tarefa = _quadro(), _tarefa()
+
+    quadro.adicionar_tarefa(tarefa)
+    tarefa._quadro = None
+
+    with pytest.raises(ValueError, match="associação válida"):
+        quadro.remover_tarefa(tarefa)
+
+    assert quadro._tarefas == [tarefa]
+
+
+@pytest.mark.parametrize("ordem", [True, 1.5, "2"])
+def test_ordem_com_tipo_invalido_falha(ordem: object) -> None:
+    """A ordem aceita exclusivamente valores inteiros, exceto booleanos."""
+    with pytest.raises(TypeError, match="número inteiro"):
+        _quadro(ordem=ordem)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("identificador", [0, -1])
+def test_agenda_id_invalido_falha(identificador: int) -> None:
+    """O identificador da agenda deve ser positivo."""
+    with pytest.raises(ValueError, match="maior ou igual a 1"):
+        Quadro(
+            agenda_id=identificador,
+            ordem=1,
+            titulo="Quadro",
+            cor="#FFFFFF",
+        )
