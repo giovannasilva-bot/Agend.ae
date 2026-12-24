@@ -45,9 +45,7 @@ class Quadro(Banner):
         self.agenda_id = agenda_id
         self.ordem = ordem
         self.data_criacao = (
-            data_criacao
-            if data_criacao is not None
-            else datetime.now(UTC)
+            data_criacao if data_criacao is not None else datetime.now(UTC)
         )
         self.data_atualizacao = data_atualizacao
         self._tarefas = []
@@ -61,14 +59,10 @@ class Quadro(Banner):
                 return
 
             if isinstance(valor, bool) or not isinstance(valor, int):
-                raise TypeError(
-                    f"{nome} deve ser um número inteiro."
-                )
+                raise TypeError(f"{nome} deve ser um número inteiro.")
 
             if valor < 1:
-                raise ValueError(
-                    f"{nome} deve ser maior ou igual a 1."
-                )
+                raise ValueError(f"{nome} deve ser maior ou igual a 1.")
 
         if nome == "data_criacao" and not isinstance(valor, datetime):
             raise TypeError("data_criacao deve ser um datetime.")
@@ -78,9 +72,7 @@ class Quadro(Banner):
             and valor is not None
             and not isinstance(valor, datetime)
         ):
-            raise TypeError(
-                "data_atualizacao deve ser um datetime ou None."
-            )
+            raise TypeError("data_atualizacao deve ser um datetime ou None.")
 
         super().__setattr__(nome, valor)
 
@@ -102,36 +94,29 @@ class Quadro(Banner):
             raise TypeError("O objeto informado deve ser uma Tarefa.")
 
         if self.id is None:
-            raise ValueError(
-                "O quadro precisa ter id para receber tarefas."
-            )
+            raise ValueError("O quadro precisa ter id para receber tarefas.")
 
         if tarefa in self._tarefas:
-            raise ValueError(
-                "A tarefa já pertence a este quadro."
-            )
+            raise ValueError("A tarefa já pertence a este quadro.")
 
         if tarefa._quadro is not None:
-            raise ValueError(
-                "A tarefa já pertence a outro quadro."
-            )
+            raise ValueError("A tarefa já pertence a outro quadro.")
 
         if tarefa.quadro_id != self.id:
             raise ValueError(
-                "O quadro_id da tarefa difere do id do quadro; "
-                "utilize mover_para()."
+                "O quadro_id da tarefa difere do id do quadro; utilize mover_para()."
             )
 
         self._tarefas.append(tarefa)
         tarefa._quadro = self
 
     def remover_tarefa(self, tarefa: Tarefa) -> None:
-        """Desvincula uma tarefa deste quadro.
+        """Remove uma tarefa e desfaz sua associação com o quadro."""
 
-        Raises:
-            ValueError: se a associação não estiver consistente.
-        """
-        if tarefa not in self._tarefas or tarefa._quadro is not self:
+        if tarefa not in self._tarefas:
+            raise ValueError("A tarefa não pertence a este quadro.")
+
+        if tarefa._quadro is not self:
             raise ValueError(
                 "A tarefa não possui associação válida com este quadro."
             )
@@ -154,14 +139,10 @@ class Quadro(Banner):
         Este método é interno e utilizado pela operação de movimentação.
         """
         if self.id is None or tarefa.quadro_id != self.id:
-            raise RuntimeError(
-                "Não foi possível restaurar a associação da tarefa."
-            )
+            raise RuntimeError("Não foi possível restaurar a associação da tarefa.")
 
         if tarefa._quadro not in (None, self):
-            raise RuntimeError(
-                "A tarefa já está associada a outro quadro."
-            )
+            raise RuntimeError("A tarefa já está associada a outro quadro.")
 
         if tarefa not in self._tarefas:
             self._tarefas.append(tarefa)

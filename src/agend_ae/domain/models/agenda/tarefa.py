@@ -32,9 +32,7 @@ class Tarefa(Banner):
     prioridade: Prioridade
     data_limite: datetime
     concluida: bool = field(default=False)
-    data_criacao: datetime = field(
-        default_factory=lambda: datetime.now(UTC)
-    )
+    data_criacao: datetime = field(default_factory=lambda: datetime.now(UTC))
     data_atualizacao: datetime | None = field(default=None)
 
     # Associação interna com Quadro.
@@ -75,9 +73,7 @@ class Tarefa(Banner):
         self.concluida = concluida
 
         self.data_criacao = (
-            data_criacao
-            if data_criacao is not None
-            else datetime.now(UTC)
+            data_criacao if data_criacao is not None else datetime.now(UTC)
         )
 
         self.data_atualizacao = data_atualizacao
@@ -92,19 +88,13 @@ class Tarefa(Banner):
                 return
 
             if isinstance(valor, bool) or not isinstance(valor, int):
-                raise TypeError(
-                    f"{nome} deve ser um número inteiro."
-                )
+                raise TypeError(f"{nome} deve ser um número inteiro.")
 
             if valor < 1:
-                raise ValueError(
-                    f"{nome} deve ser maior ou igual a 1."
-                )
+                raise ValueError(f"{nome} deve ser maior ou igual a 1.")
 
         if nome == "prioridade" and not isinstance(valor, Prioridade):
-            raise TypeError(
-                "prioridade deve ser uma instância de Prioridade."
-            )
+            raise TypeError("prioridade deve ser uma instância de Prioridade.")
 
         if nome == "data_limite" and not isinstance(valor, datetime):
             raise TypeError("data_limite deve ser um datetime.")
@@ -120,18 +110,14 @@ class Tarefa(Banner):
             and valor is not None
             and not isinstance(valor, datetime)
         ):
-            raise TypeError(
-                "data_atualizacao deve ser um datetime ou None."
-            )
+            raise TypeError("data_atualizacao deve ser um datetime ou None.")
 
         if (
             nome == "quadro_id"
             and getattr(self, "_quadro", None) is not None
             and valor != self.quadro_id
         ):
-            raise ValueError(
-                "Utilize mover_para() para transferir a tarefa."
-            )
+            raise ValueError("Utilize mover_para() para transferir a tarefa.")
 
         super().__setattr__(nome, valor)
 
@@ -157,18 +143,12 @@ class Tarefa(Banner):
                 já pertencer ao destino.
         """
         if quadro.id is None:
-            raise ValueError(
-                "O quadro de destino precisa ter id."
-            )
+            raise ValueError("O quadro de destino precisa ter id.")
 
         origem = self._quadro
 
-        if origem is quadro or (
-            origem is not None and quadro.id == self.quadro_id
-        ):
-            raise ValueError(
-                "A tarefa já pertence a este quadro."
-            )
+        if origem is quadro or (origem is not None and quadro.id == self.quadro_id):
+            raise ValueError("A tarefa já pertence a este quadro.")
 
         quadro_id_anterior = self.quadro_id
 
