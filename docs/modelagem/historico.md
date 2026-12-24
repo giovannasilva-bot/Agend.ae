@@ -22,7 +22,7 @@ O Domínio de Histórico representa o registro de eventos associados aos atores 
 ### Historico:
 Responsável por agrupar os atributos e comportamentos comuns aos históricos.
 - Classe abstrata, especializada por `HCliente` e `HAdmin`.
-- Não possui tabela própria: seus atributos comuns (`id`, `criado_em`, `ultima_edicao`) são replicados nas tabelas das classes concretas.
+- Não possui tabela própria: seus atributos comuns (`id`, `data_criacao`) são replicados nas tabelas das classes concretas. `ultima_edicao` é um atributo derivado (data e hora do último log do histórico) e não é coluna.
 - Identificado por  `int`.
 - `Id`: int chave primária
 ### HCliente:
@@ -36,7 +36,7 @@ Histórico de um `Cliente`, agrupando os logs de suas ações no sistema.
 Histórico de um `Admin`, agrupando os logs de auditoria de suas ações administrativas.
 - Um `Admin` possui um único `HAdmin`, mas um `HAdmin` está relacionado a 0 ou 1 `Admin` (0 quando o `Admin` foi removido).
 - Relação de agregação com `Admin`: o histórico é persistido mesmo depois que o `Admin` foi removido (`ON DELETE SET NULL`).
-- Possui o atributo `adminExiste` (default `true`). `admin_id` nulo e `adminExiste = false` indicam `Admin` removido.
+- Possui o atributo derivado `admin_existe`, calculado a partir de `admin_id` (`admin_existe = (admin_id IS NOT NULL)`), sem coluna própria. `admin_id` nulo indica `Admin` removido.
 - Apenas `Admins` com nível de acesso **ANALISTA** ou superior podem consultar `HAdmin`.
 - Um `HAdmin` agrupa 0 ou N `LogAdmin`, mas um `LogAdmin` pertence a um único `HAdmin`.
 - Logs nunca são removidos em cascata (`ON DELETE RESTRICT`).
@@ -55,24 +55,22 @@ classDiagram
     class Historico {
         <<abstract>>
         -id: int
-        -criadoEm: Datetime
-        -ultimaEdicao: Datetime
-        +getId() int
+        -data_criacao: Datetime
+        -/ultima_edicao: Datetime
+        +obter_id() int
     }
 
     class HCliente {
         -logs: LogCliente[0..*]
-        +addLog(LogCliente) void
-        +getLogs() LogCliente[]
-        +getClientHistory() LogCliente[]
+        +adicionar_log(LogCliente) void
+        +listar_logs() LogCliente[]
     }
 
     class HAdmin {
-        -adminExiste: boolean
+        -/admin_existe: boolean
         -logs: LogAdmin[0..*]
-        +addLog(LogAdmin) void
-        +getLogs() LogAdmin[]
-        +getAdminHistory() LogAdmin[]
+        +adicionar_log(LogAdmin) void
+        +listar_logs() LogAdmin[]
     }
 
     class Log {
@@ -89,7 +87,7 @@ classDiagram
     Log <|-- LogCliente : Herança (é um)
     Log <|-- LogAdmin : Herança (é um)
     Cliente "1" *-- "1" HCliente : possui (composição)
-    Admin "1" o-- "0..1" HAdmin : possui (agregação)
+    Admin "0..1" o-- "1" HAdmin : possui (agregação)
     HCliente "1" *-- "0..*" LogCliente : contém (composição)
     HAdmin "1" *-- "0..*" LogAdmin : registra (composição)
 ```
