@@ -116,7 +116,9 @@ class Banner(ABC):
     def _normalizar_cor(self, nova_cor: str) -> str:
         """Função para validar a cor no formato hexadecimal #RRGGBB"""
         if not self.validar_cor_hex(nova_cor):
-            raise ValueError(f"A cor {nova_cor!r} não está no formato hexadecimal #RRGGBB")
+            raise ValueError(
+                f"A cor {nova_cor!r} não está no formato hexadecimal #RRGGBB"
+            )
 
         return nova_cor
 
