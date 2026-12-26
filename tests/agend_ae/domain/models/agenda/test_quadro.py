@@ -31,9 +31,7 @@ def _tarefa(
         cor="#FFFFFF",
         prioridade=Prioridade.ALTA,
         data_limite=(
-            limite
-            if limite is not None
-            else datetime.now(UTC) + timedelta(days=1)
+            limite if limite is not None else datetime.now(UTC) + timedelta(days=1)
         ),
     )
 
@@ -172,6 +170,35 @@ def test_remover_tarefa_com_associacao_inconsistente_falha() -> None:
         quadro.remover_tarefa(tarefa)
 
     assert quadro._tarefas == [tarefa]
+
+
+def test_id_pode_ser_definido_uma_vez() -> None:
+    """Um quadro sem ID pode receber um identificador persistido."""
+    quadro = _quadro(quadro_id=None)
+
+    quadro.id = 10
+
+    assert quadro.id == 10
+
+
+def test_id_de_quadro_persistido_e_imutavel() -> None:
+    """Um quadro persistido não pode ter seu identificador alterado."""
+    quadro = _quadro(1)
+
+    with pytest.raises(ValueError, match="imutável"):
+        quadro.id = 2
+
+    assert quadro.id == 1
+
+
+def test_id_de_quadro_persistido_nao_pode_voltar_a_none() -> None:
+    """Um identificador persistido não pode ser removido."""
+    quadro = _quadro(1)
+
+    with pytest.raises(ValueError, match="imutável"):
+        quadro.id = None
+
+    assert quadro.id == 1
 
 
 @pytest.mark.parametrize("ordem", [True, 1.5, "2"])
