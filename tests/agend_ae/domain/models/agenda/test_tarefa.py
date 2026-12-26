@@ -303,7 +303,7 @@ def test_data_limite_invalida_falha() -> None:
             titulo="Tarefa",
             cor="#FFFFFF",
             prioridade=Prioridade.ALTA,
-            data_limite="2026-12-31",
+            data_limite="2026-12-31", #type: ignore[arg-type]
         )
 
 
