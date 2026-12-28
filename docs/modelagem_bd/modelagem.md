@@ -167,46 +167,36 @@ Este arquivo apresenta a modelagem do banco de dados do projeto, descrevendo tod
 | 3 | 2 | Viagem de férias | Reservas, documentos e roteiro | #0277BD | capa_viagem.jpg | ARQUIVADA | 2 | 2026-01-12 10:20:00 | 2026-12-07 10:05:00 |
 | 4 | 3 | Faculdade | Disciplinas e trabalhos da graduação | #1565C0 | NULL | ATIVA | 5 | 2026-01-18 19:50:00 | 2026-10-08 22:10:00 |
 | 5 | 4 | Leituras | Livros para ler ao longo do ano | #6D4C41 | NULL | ATIVA | 1 | 2026-02-10 12:00:00 | NULL |
+
 ----
-## Quadro e Tarefa
+## Domínio de Quadro e Tarefa
 ##### [Arquivo detalhado](./quadro_e_tarefa.md)
 
-**Visão geral**
-Os Quadros organizam as Tarefas dentro de uma Agenda. Cada Agenda tem um ou mais Quadros, e cada Quadro tem zero ou várias Tarefas.
+### 1. Resumo para Apresentação
 
-**Quadro**
-Possui título, ordem e datas de criação e atualização. A ordem é única dentro de cada Agenda.
-
-**Tarefa**
-Possui título, descrição, cor, ordem, prazo e estado de conclusão. A prioridade pode ser Baixa, Média, Alta ou Crítica
-
-**Integridade**
-Chaves primárias identificam os registros e chaves estrangeiras os relacionam. As exclusões ocorrem em cascata.
-
----
-### Consultas em Linguagem Natural
-
-**Simples**
-- Listar os quadros de uma agenda, na ordem definida.
-- Listar as tarefas não concluídas com prioridade Alta ou Crítica.
-
-**Por prazo**
-- Listar as tarefas não concluídas que vencem nos próximos 7 dias.
-- Listar as tarefas não concluídas com prazo anterior a hoje.
-- Listar as tarefas concluídas criadas após 31/03/2017.
-
-**Junções**
-- Listar todas as tarefas de uma agenda, com o título do quadro de cada uma.
-- Listar os quadros sem nenhuma tarefa.
-
-**Agregações**
-- Contar as tarefas pendentes de uma agenda por prioridade.
-- Calcular o percentual de tarefas concluídas em cada quadro que possua tarefas.
+* **Objetivo do Domínio:** Organizar as atividades de cada `Agenda` da plataforma **Agend.ae** em quadros (como *Backlog*, *A Fazer* ou *Concluído*), permitindo ao cliente ordenar, priorizar, definir prazos e acompanhar a conclusão das tarefas.
+* **Entidades e Tipos do Domínio:**
+  * **`Quadro`:** Pertence a uma `Agenda` e agrupa `Tarefas`, com uma ordem de exibição própria.
+  * **`Tarefa`:** Pertence a um `Quadro` e registra ordem, prioridade, prazo e estado de conclusão.
+  * **`Banner`:** Classe abstrata que fornece os atributos visuais (`titulo`, `descricao`, `cor` e `imagem_capa`). Não vira tabela: seus atributos são replicados em `Quadro` e `Tarefa`.
+* **Principais Relacionamentos:**
+  * `Agenda` **(1,N)** $\leftrightarrow$ **(1,1)** `Quadro`: Toda agenda possui pelo menos um quadro, e todo quadro pertence a exatamente uma agenda.
+  * `Quadro` **(0,N)** $\leftrightarrow$ **(1,1)** `Tarefa`: Um quadro pode ter zero ou várias tarefas, e toda tarefa pertence a exatamente um quadro.
+  * `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `AlertaNormal`: Uma tarefa pode gerar no máximo um alerta de atraso.
+  * `Tarefa` **(0,1)** $\leftrightarrow$ **(1,1)** `Lembrete`: Uma tarefa pode possuir no máximo um lembrete antecipado.
+* **Regras de Negócio e Integridade:**
+  * **Valores Permitidos:** `prioridade` aceita apenas `BAIXA`, `MEDIA`, `ALTA` ou `CRITICA`, e `cor` deve estar em formato hexadecimal (ex.: `#3B82F6`).
+  * **Ordem:** A `ordem` do quadro é única dentro de cada agenda.
+  * **Campos Opcionais:** Apenas `imagem_capa` e `data_atualizacao` aceitam valor nulo.
+  * **Agenda Arquivada:** Com a agenda em `status` = `ARQUIVADA`, seus quadros não podem ser alterados.
+  * **Exclusão em Cascata:** A exclusão de uma `Agenda` remove os seus quadros, a de um `Quadro` remove as suas tarefas, e a de uma `Tarefa` remove o seu alerta e o seu lembrete (`ON DELETE CASCADE`).
+* **Normalização:** O domínio atende às **1FN, 2FN e 3FN** (atributos atômicos, chaves primárias simples e dados da agenda obtidos pelas chaves estrangeiras, sem dependências parciais ou transitivas).
 
 ---
-### Amostra mínima de dados
 
-#### `Quadro`
+### 2. Amostra Mínima de Dados
+
+## `Quadro`
 | id (PK) | agenda_id (FK) | ordem | titulo | descricao | cor | imagem_capa | data_criacao | data_atualizacao |
 | :---: | :---: | :---: | :--- | :--- | :---: | :--- | :--- | :--- |
 | 1 | 1 | 1 | Backlog | Tarefas mapeadas aguardando priorização | #6B7280 | capas/backlog.png | 2026-10-01 08:00:00 | NULL |
@@ -222,13 +212,13 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 
 ---
 
-#### `Tarefa`
+## `Tarefa`
 | id (PK) | quadro_id (FK) | ordem | titulo | descricao | cor | imagem_capa | prioridade | concluida | data_limite | data_criacao | data_atualizacao |
 | :---: | :---: | :---: | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :--- | :--- |
 | 1 | 1 | 1 | Modelar banco de dados | Criar diagrama ER e script DDL inicial | #3B82F6 | NULL | ALTA | true | 2026-12-01 08:00:00 | 2026-10-01 09:00:00 | 2026-10-09 15:40:00 |
 | 2 | 2 | 1 | Configurar autenticação JWT | Implementar login e refresh token na API | #EF4444 | capas/autenticacao.png | CRITICA | false | 2026-12-02 13:30:00 | 2026-10-02 10:15:00 | 2026-12-05 11:20:00 |
 | 3 | 2 | 2 | Criar endpoints de Quadro | Desenvolver CRUD completo para quadros | #10B981 | NULL | ALTA | false | 2026-12-03 18:00:00 | 2026-10-02 10:30:00 | NULL |
-| 4 | 3 | 1 | Integrar serviço de e-mail | Configurar envio de notificações de prazo | #F59E0B | NULL | MEDIA | false | 2026-12-05 09:00:00 | 2026-10-04 14:00:00 | 2026-12-06 16:10:00 |
+| 4 | 3 | 1 | Integrar serviço de e-mail | Configurar envio de avisos de prazo | #F59E0B | NULL | MEDIA | false | 2026-12-05 09:00:00 | 2026-10-04 14:00:00 | 2026-12-06 16:10:00 |
 | 5 | 3 | 2 | Ajustar responsividade | Corrigir quebra de layout em telas mobile | #8B5CF6 | NULL | BAIXA | false | 2026-12-07 19:00:00 | 2026-10-06 08:45:00 | 2026-12-01 10:00:00 |
 | 6 | 4 | 1 | Validar exclusão em cascata | Testar remoção de Agenda e Quadro no banco | #EF4444 | NULL | CRITICA | false | 2026-12-08 18:00:00 | 2026-10-08 11:00:00 | 2026-12-07 09:30:00 |
 | 7 | 5 | 1 | Documentar API no Swagger | Adicionar exemplos de requisição e resposta | #6B7280 | NULL | MEDIA | true | 2026-11-25 18:00:00 | 2026-10-10 15:20:00 | 2026-11-24 17:45:00 |
@@ -240,7 +230,7 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
  <br>
 
 ## Domínio de Histórico
-##### [Arquivo detalhado](./notificacao.md)
+##### [Arquivo detalhado](./historico.md)
 
 ### 1. Resumo para Apresentação
 
@@ -298,6 +288,8 @@ Chaves primárias identificam os registros e chaves estrangeiras os relacionam. 
 
 ---
 ## Domínio de Aviso (Agend.ae)
+
+##### [Arquivo detalhado](./aviso.md)
 
 ### Resumo
 
