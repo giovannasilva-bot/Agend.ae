@@ -1,0 +1,106 @@
+from datetime import UTC, datetime
+
+from ...mixins import TimestampMixin
+from .banner import Banner
+from .observador_agenda import ObservadorAgenda
+from .quadro import Quadro
+from .status_agenda import StatusAgenda
+
+
+class Agenda(Banner, TimestampMixin):
+    """Classe que modela as agendas usadas para organizar a rotina de um cliente."""
+
+    def __init__(
+        self,
+        *,
+        titulo: str,
+        descricao: str | None = None,
+        cor: str,
+        imagem_capa: str | None = None,
+        id: int | None = None,
+        limite_acumulo_alerta: int,
+        status: StatusAgenda = StatusAgenda.ATIVA,
+        data_criacao: datetime | None = None,
+        data_atualizacao: datetime | None = None,
+    ) -> None:
+        Banner.__init__(
+            self, titulo=titulo, descricao=descricao, cor=cor, imagem_capa=imagem_capa
+        )
+        TimestampMixin.__init__(
+            self,
+            data_criacao=data_criacao or datetime.now(UTC),
+            data_atualizacao=data_atualizacao,
+        )
+
+        if id is None:
+            self._id = None
+        else:
+            self._id = self._validar_id_limite("id", id)
+
+        # Não usa o setter para a agenda não nascer como já alterada
+        self._limite_acumulo_alerta = self._validar_id_limite(
+            "limite_acumulo_alerta", limite_acumulo_alerta
+        )
+        self._status = self._validar_status(status)
+        self._quadros: list[Quadro] = []
+        self._observadores: list[ObservadorAgenda] = []
+
+    @property
+    def limite_acumulo_alerta(self) -> int:
+        return self._limite_acumulo_alerta
+
+    @limite_acumulo_alerta.setter
+    def limite_acumulo_alerta(self, novo_limite: int) -> None:
+        self._limite_acumulo_alerta = self._validar_id_limite(
+            "limite_acumulo_alerta", novo_limite
+        )
+
+        self._registrar_atualizacao()
+
+    @property
+    def id(self) -> int | None:
+        return self._id
+
+    @id.setter
+    def id(self, novo_id: int) -> None:
+        if self._id is not None:
+            raise ValueError("O id de uma agenda salva não pode ser alterado")
+
+        self._id = self._validar_id_limite("id", novo_id)
+
+    @property
+    def status(self) -> StatusAgenda:
+        return self._status
+
+    @staticmethod
+    def _validar_id_limite(nome_do_campo: str, valor: int) -> int:
+        """Função para validar se o valor é um inteiro maior que zero"""
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            raise TypeError(
+                f"O {nome_do_campo} deve ser um número inteiro, não {type(valor).__name__}"
+            )
+
+        if valor < 1:
+            raise ValueError(f"O {nome_do_campo} deve ser maior que zero")
+
+        return valor
+
+    @staticmethod
+    def _validar_status(status: StatusAgenda) -> StatusAgenda:
+        """Função para validar se o status é um StatusAgenda"""
+        if not isinstance(status, StatusAgenda):
+            raise TypeError(
+                f"O status deve ser um StatusAgenda, não {type(status).__name__}"
+            )
+
+        return status
+
+    def atualizar_banner(
+        self, *, titulo: str, descricao: str | None, cor: str, imagem_capa: str | None
+    ) -> None:
+        """Função para substituir os atributos visuais e registrar a atualização"""
+        super().atualizar_banner(
+            titulo=titulo, descricao=descricao, cor=cor, imagem_capa=imagem_capa
+        )
+
+        self._registrar_atualizacao()
