@@ -4,18 +4,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from agend_ae.domain.mixins.timestamp_mixin import TimestampMixin
+
 from .banner import Banner
 from .prioridade import Prioridade
 
 if TYPE_CHECKING:
     from .quadro import Quadro
-
-
-class TimestampMixin:
-    """Classe auxiliar para simular relação, será removida posteriormente."""
-
-    data_criacao: datetime
-    data_atualizacao: datetime | None = field(default=None)
 
 
 _ATRIBUTO_AUSENTE = object()
@@ -55,6 +50,8 @@ class Tarefa(Banner, TimestampMixin):
         prioridade: Prioridade,
         data_limite: datetime,
         concluida: bool = False,
+        data_criacao: datetime | object = _ATRIBUTO_AUSENTE,
+        data_atualizacao: datetime | None = None,
     ) -> None:
         super().__init__(
             titulo=titulo,
@@ -71,8 +68,21 @@ class Tarefa(Banner, TimestampMixin):
         self.concluida = concluida
         self._quadro = None
 
+        # Inicializa o mixin por meio de seu construtor dataclass.
+        if data_criacao is _ATRIBUTO_AUSENTE:
+            TimestampMixin.__init__(
+                self,
+                data_atualizacao=data_atualizacao,
+            )
+        else:
+            TimestampMixin.__init__(
+                self,
+                data_criacao=data_criacao,
+                data_atualizacao=data_atualizacao,
+            )
+
     def __setattr__(self, nome: str, valor: object) -> None:
-        """Valida atributos que possuem restrições de domínio."""
+        """Valida atributos e registra alterações relevantes."""
 
         if nome == "id":
             if valor is not None:
@@ -112,7 +122,29 @@ class Tarefa(Banner, TimestampMixin):
         ):
             raise ValueError("Utilize mover_para() para transferir a tarefa.")
 
+        atributos_monitorados = {
+            "titulo",
+            "descricao",
+            "cor",
+            "imagem_capa",
+            "quadro_id",
+            "ordem",
+            "prioridade",
+            "data_limite",
+            "concluida",
+        }
+
+        valor_anterior = getattr(self, nome, _ATRIBUTO_AUSENTE)
+
         super().__setattr__(nome, valor)
+
+        if (
+            nome in atributos_monitorados
+            and valor_anterior is not _ATRIBUTO_AUSENTE
+            and valor_anterior != valor
+            and hasattr(self, "data_criacao")
+        ):
+            self._registrar_atualizacao()
 
     @property
     def quadro(self) -> Quadro | None:
@@ -133,8 +165,8 @@ class Tarefa(Banner, TimestampMixin):
     def mover_para(self, quadro: Quadro) -> None:
         """Transfere a tarefa para outro quadro.
 
-        Se a operação falhar, restaura o estado anterior das associações
-        e dos identificadores.
+        Se a operação falhar, restaura o estado anterior das associações,
+        identificadores e timestamps.
         """
 
         from .quadro import Quadro
@@ -171,10 +203,16 @@ class Tarefa(Banner, TimestampMixin):
         quadro_id_anterior = self.quadro_id
         quadro_anterior = self._quadro
 
-        tarefas_origem_anteriores: list[Tarefa] = (
+        tarefas_origem_anteriores = (
             origem._tarefas.copy() if origem is not None else []
         )
         tarefas_destino_anteriores = quadro._tarefas.copy()
+
+        atualizacao_tarefa_anterior = self.data_atualizacao
+        atualizacao_origem_anterior = (
+            origem.data_atualizacao if origem is not None else None
+        )
+        atualizacao_destino_anterior = quadro.data_atualizacao
 
         try:
             if origem is not None:
@@ -192,15 +230,27 @@ class Tarefa(Banner, TimestampMixin):
                 quadro._tarefas[:] = tarefas_destino_anteriores
 
                 # Restaura os atributos da tarefa.
+                object.__setattr__(self, "quadro_id", quadro_id_anterior)
+                object.__setattr__(self, "_quadro", quadro_anterior)
+
+                # Restaura os timestamps anteriores.
                 object.__setattr__(
                     self,
-                    "quadro_id",
-                    quadro_id_anterior,
+                    "data_atualizacao",
+                    atualizacao_tarefa_anterior,
                 )
+
+                if origem is not None:
+                    object.__setattr__(
+                        origem,
+                        "data_atualizacao",
+                        atualizacao_origem_anterior,
+                    )
+
                 object.__setattr__(
-                    self,
-                    "_quadro",
-                    quadro_anterior,
+                    quadro,
+                    "data_atualizacao",
+                    atualizacao_destino_anterior,
                 )
 
             except Exception as erro_restauracao:
