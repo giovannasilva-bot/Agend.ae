@@ -1,15 +1,10 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from agend_ae.domain.mixins.timestamp_mixin import TimestampMixin
+
 from .banner import Banner
 from .tarefa import Tarefa
-
-
-class TimestampMixin:
-    """Classe auxiliar para simular relação, será removida posteriormente."""
-
-    data_criacao: datetime
-    data_atualizacao: datetime | None = field(default=None)
 
 
 _ATRIBUTO_AUSENTE = object()
@@ -39,6 +34,8 @@ class Quadro(Banner, TimestampMixin):
         descricao: str | None = None,
         cor: str,
         imagem_capa: str | None = None,
+        data_criacao: datetime | object = _ATRIBUTO_AUSENTE,
+        data_atualizacao: datetime | None = None,
     ) -> None:
         super().__init__(
             titulo=titulo,
@@ -52,8 +49,21 @@ class Quadro(Banner, TimestampMixin):
         self.ordem = ordem
         self._tarefas = []
 
+        # Inicializa o mixin por meio de seu construtor dataclass.
+        if data_criacao is _ATRIBUTO_AUSENTE:
+            TimestampMixin.__init__(
+                self,
+                data_atualizacao=data_atualizacao,
+            )
+        else:
+            TimestampMixin.__init__(
+                self,
+                data_criacao=data_criacao,
+                data_atualizacao=data_atualizacao,
+            )
+
     def __setattr__(self, nome: str, valor: object) -> None:
-        """Valida atributos que possuem restrições de domínio."""
+        """Valida atributos e registra alterações relevantes."""
 
         if nome == "id":
             if valor is not None:
@@ -75,10 +85,29 @@ class Quadro(Banner, TimestampMixin):
             if valor < 1:
                 raise ValueError(f"{nome} deve ser maior ou igual a 1.")
 
+        atributos_monitorados = {
+            "titulo",
+            "descricao",
+            "cor",
+            "imagem_capa",
+            "agenda_id",
+            "ordem",
+        }
+
+        valor_anterior = getattr(self, nome, _ATRIBUTO_AUSENTE)
+
         super().__setattr__(nome, valor)
 
+        if (
+            nome in atributos_monitorados
+            and valor_anterior is not _ATRIBUTO_AUSENTE
+            and valor_anterior != valor
+            and hasattr(self, "data_criacao")
+        ):
+            self._registrar_atualizacao()
+
     def listar_tarefas(self) -> list[Tarefa]:
-        """Retorna uma cópia das tarefas ordenadas por posição."""
+        """Retorna as tarefas ordenadas por posição."""
 
         return sorted(
             self._tarefas,
@@ -108,6 +137,9 @@ class Quadro(Banner, TimestampMixin):
         self._tarefas.append(tarefa)
         tarefa._quadro = self
 
+        self._registrar_atualizacao()
+        tarefa._registrar_atualizacao()
+
     def remover_tarefa(self, tarefa: Tarefa) -> None:
         """Remove uma tarefa e desfaz sua associação com o quadro."""
 
@@ -119,6 +151,9 @@ class Quadro(Banner, TimestampMixin):
 
         self._tarefas.remove(tarefa)
         tarefa._quadro = None
+
+        self._registrar_atualizacao()
+        tarefa._registrar_atualizacao()
 
     def reordenar(self, nova_ordem: int) -> None:
         """Atualiza a posição do quadro na agenda."""
