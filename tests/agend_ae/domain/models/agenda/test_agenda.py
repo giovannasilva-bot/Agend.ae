@@ -41,20 +41,17 @@ def criar_banner(**extras: Any) -> BannerConcreto:
 
 
 def test_membros_validos() -> None:
-    # A modelagem prevê apenas os estados ATIVA e ARQUIVADA
     membros = {status.value for status in StatusAgenda}
     assert membros == {"ATIVA", "ARQUIVADA"}
 
 
 def test_busca_pelo_valor() -> None:
-    # Cada membro de um Enum é único, então a busca pelo nova_cor devolve o mesmo objeto
     assert StatusAgenda("ARQUIVADA") is StatusAgenda.ARQUIVADA
 
 
 def test_membro_inexistente_levanta_erro() -> None:
-    # A busca diferencia maiúsculas de minúsculas: "Ativa" não é um nova_cor válido
     with pytest.raises(ValueError):
-        StatusAgenda("Ativa")
+        StatusAgenda("Ativa")  # a busca diferencia maiúsculas de minúsculas
 
 
 # ---------- Exceções ----------
@@ -85,14 +82,12 @@ def test_cria_sem_descricao() -> None:
 
 
 def test_descricao_so_com_espacos() -> None:
-    # Descrição só com espaços é tratada como ausência de descrição
     banner = criar_banner(descricao="        ")
 
     assert banner.descricao is None
 
 
 def test_capa_so_com_espacos() -> None:
-    # Capa só com espaços é tratada como ausência de capa
     banner = criar_banner(imagem_capa="        ")
 
     assert banner.imagem_capa is None
@@ -104,13 +99,11 @@ def test_cria_com_titulo_invalido() -> None:
 
 
 def test_cria_com_cor_invalida() -> None:
-    # Sem o # inicial, a cor não segue o formato #RRGGBB
     with pytest.raises(ValueError, match="hexadecimal"):
-        criar_banner(cor="1F5FA8")
+        criar_banner(cor="1F5FA8")  # falta o # inicial
 
 
 def test_verifica_maximo_titulo_valido() -> None:
-    # Exatamente no limite o título ainda é válido
     titulo = "a" * BannerConcreto.TITULO_MAX
 
     banner = criar_banner(titulo=titulo)
@@ -119,13 +112,11 @@ def test_verifica_maximo_titulo_valido() -> None:
 
 
 def test_verifica_maximo_titulo_invalido() -> None:
-    # Um caractere acima do limite já torna o título inválido
     with pytest.raises(ValueError, match="no máximo"):
         criar_banner(titulo="a" * (BannerConcreto.TITULO_MAX + 1))
 
 
 def test_verifica_maximo_descricao_valida() -> None:
-    # Exatamente no limite a descrição ainda é válida
     descricao = "a" * BannerConcreto.DESCRICAO_MAX
 
     banner = criar_banner(descricao=descricao)
@@ -134,7 +125,6 @@ def test_verifica_maximo_descricao_valida() -> None:
 
 
 def test_verifica_maximo_descricao_invalida() -> None:
-    # Um caractere acima do limite já torna a descrição inválida
     with pytest.raises(ValueError, match="no máximo"):
         criar_banner(descricao="a" * (BannerConcreto.DESCRICAO_MAX + 1))
 
@@ -176,12 +166,11 @@ def test_atualiza_com_titulo_invalido() -> None:
 def test_atualiza_com_cor_invalida() -> None:
     banner = criar_banner()
 
-    # Texto antes do padrão também é recusado, pois a cor inteira precisa ser #RRGGBB
     with pytest.raises(ValueError, match="hexadecimal"):
         banner.atualizar_banner(
             titulo="Faculdade",
             descricao="trabalho",
-            cor="cor #1F5FA8",
+            cor="cor #1F5FA8",  # texto antes do padrão
             imagem_capa="trabalho.jpeg",
         )
 

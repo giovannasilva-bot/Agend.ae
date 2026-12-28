@@ -5,11 +5,9 @@ from typing import Final
 
 class Banner(ABC):
     """Classe abstrata para modelar os atributos visuais herdados por Agenda, Quadro e
-    Tarefa. Título, descrição e capa são guardados sem espaços nas pontas, e descrição
-    e capa vazias são guardadas como None.
+    Tarefa.
     """
 
-    # Limites de tamanho combinados com a equipe para título e descrição
     TITULO_MAX: Final[int] = 100
     DESCRICAO_MAX: Final[int] = 500
 
@@ -66,8 +64,7 @@ class Banner(ABC):
         self, *, titulo: str, descricao: str | None, cor: str, imagem_capa: str | None
     ) -> None:
         """Função para substituir os quatro atributos visuais de uma só vez"""
-        # Valida todos os valores antes de alterar qualquer atributo, para que um novo_titulo
-        # inválido não deixe o banner com parte dos dados novos e parte dos antigos
+        # Valida tudo antes de alterar, para o banner não ficar atualizado pela metade
         novo_titulo = self._normalizar_titulo(titulo)
         nova_descricao = self._normalizar_descricao(descricao)
         nova_cor = self._normalizar_cor(cor)
@@ -116,7 +113,9 @@ class Banner(ABC):
     def _normalizar_cor(self, nova_cor: str) -> str:
         """Função para validar a cor no formato hexadecimal #RRGGBB"""
         if not self.validar_cor_hex(nova_cor):
-            raise ValueError(f"A cor {nova_cor!r} não está no formato hexadecimal #RRGGBB")
+            raise ValueError(
+                f"A cor {nova_cor!r} não está no formato hexadecimal #RRGGBB"
+            )
 
         return nova_cor
 
@@ -126,5 +125,4 @@ class Banner(ABC):
         if nova_imagem_capa is None:
             return None
 
-        # Capa só com espaços é tratada como ausência de capa
         return nova_imagem_capa.strip() or None
