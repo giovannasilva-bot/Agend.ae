@@ -13,7 +13,11 @@ if TYPE_CHECKING:
     from .quadro import Quadro
 
 
-_ATRIBUTO_AUSENTE = object()
+class _AtributoAusente:
+    """Representa um argumento que não foi informado."""
+
+
+_ATRIBUTO_AUSENTE = _AtributoAusente()
 
 
 @dataclass(kw_only=True, eq=False, init=False)
@@ -50,7 +54,7 @@ class Tarefa(Banner, TimestampMixin):
         prioridade: Prioridade,
         data_limite: datetime,
         concluida: bool = False,
-        data_criacao: datetime | object = _ATRIBUTO_AUSENTE,
+        data_criacao: datetime | _AtributoAusente = _ATRIBUTO_AUSENTE,
         data_atualizacao: datetime | None = None,
     ) -> None:
         super().__init__(
@@ -68,8 +72,8 @@ class Tarefa(Banner, TimestampMixin):
         self.concluida = concluida
         self._quadro = None
 
-        # Inicializa o mixin por meio de seu construtor dataclass.
-        if data_criacao is _ATRIBUTO_AUSENTE:
+        # Inicializa e valida os timestamps.
+        if isinstance(data_criacao, _AtributoAusente):
             TimestampMixin.__init__(
                 self,
                 data_atualizacao=data_atualizacao,
@@ -80,6 +84,8 @@ class Tarefa(Banner, TimestampMixin):
                 data_criacao=data_criacao,
                 data_atualizacao=data_atualizacao,
             )
+
+        TimestampMixin.__post_init__(self)
 
     def __setattr__(self, nome: str, valor: object) -> None:
         """Valida atributos e registra alterações relevantes."""
@@ -134,13 +140,12 @@ class Tarefa(Banner, TimestampMixin):
             "concluida",
         }
 
-        valor_anterior = getattr(self, nome, _ATRIBUTO_AUSENTE)
+        valor_anterior = getattr(self, nome, None)
 
         super().__setattr__(nome, valor)
 
         if (
             nome in atributos_monitorados
-            and valor_anterior is not _ATRIBUTO_AUSENTE
             and valor_anterior != valor
             and hasattr(self, "data_criacao")
         ):
