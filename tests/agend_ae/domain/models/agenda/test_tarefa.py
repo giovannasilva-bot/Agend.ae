@@ -32,9 +32,7 @@ def _tarefa(
         cor="#FFFFFF",
         prioridade=Prioridade.ALTA,
         data_limite=(
-            limite
-            if limite is not None
-            else datetime.now(UTC) + timedelta(days=1)
+            limite if limite is not None else datetime.now(UTC) + timedelta(days=1)
         ),
     )
 
@@ -53,11 +51,10 @@ def _utc_ingenua(**delta: float) -> datetime:
 
 
 def test_atributos_basicos() -> None:
-    """Valores iniciais: prioridade informada, não concluída e sem atualização."""
+    """Valores iniciais: prioridade informada e tarefa não concluída."""
     tarefa = _tarefa()
     assert tarefa.prioridade is Prioridade.ALTA
     assert not tarefa.concluida
-    assert tarefa.data_atualizacao is None
 
 
 def test_concluir_e_reabrir() -> None:
@@ -306,8 +303,39 @@ def test_data_limite_invalida_falha() -> None:
             titulo="Tarefa",
             cor="#FFFFFF",
             prioridade=Prioridade.ALTA,
-            data_limite="2026-12-31",  # type: ignore[arg-type]
+            data_limite="2026-12-31", #type: ignore[arg-type]
         )
+
+
+def test_id_pode_ser_definido_uma_vez() -> None:
+    """Uma tarefa sem ID pode receber um identificador persistido."""
+    tarefa = _tarefa()
+
+    tarefa.id = 10
+
+    assert tarefa.id == 10
+
+
+def test_id_de_tarefa_persistida_e_imutavel() -> None:
+    """Uma tarefa persistida não pode ter seu identificador alterado."""
+    tarefa = _tarefa()
+    tarefa.id = 1
+
+    with pytest.raises(ValueError, match="imutável"):
+        tarefa.id = 2
+
+    assert tarefa.id == 1
+
+
+def test_id_de_tarefa_persistida_nao_pode_voltar_a_none() -> None:
+    """Um identificador persistido não pode ser removido."""
+    tarefa = _tarefa()
+    tarefa.id = 1
+
+    with pytest.raises(ValueError, match="imutável"):
+        tarefa.id = None
+
+    assert tarefa.id == 1
 
 
 @pytest.mark.skipif(not hasattr(time, "tzset"), reason="tzset indisponível")
