@@ -4,7 +4,6 @@ from ...mixins import TimestampMixin
 from .banner import Banner
 from .excecoes import (
     AgendaArquivadaError,
-    UltimoQuadroError,
     TransicaoStatusInvalidaError,
 )
 from .observador_agenda import ObservadorAgenda
@@ -124,4 +123,29 @@ class Agenda(Banner, TimestampMixin):
             raise TransicaoStatusInvalidaError("A agenda já está ativa")
 
         self._status = StatusAgenda.ATIVA
+        self._registrar_atualizacao()
+
+    def listar_quadros(self) -> list[Quadro]:
+        """Função para listar os quadros em ordem de posição"""
+        return sorted(self._quadros, key=lambda quadro: quadro.ordem)
+
+    def adicionar_quadro(self, quadro: Quadro) -> None:
+        """Função para adicionar um quadro a uma agenda ativa"""
+        if self.status is StatusAgenda.ARQUIVADA:
+            raise AgendaArquivadaError("Uma agenda arquivada não recebe quadros")
+
+        if not isinstance(quadro, Quadro):
+            raise TypeError(f"O quadro deve ser um Quadro, não {type(quadro).__name__}")
+
+        if self.id is None:
+            raise ValueError("A agenda precisa ter id para receber quadros")
+
+        if quadro.agenda_id != self.id:
+            raise ValueError("O quadro pertence a outra agenda")
+
+        if quadro in self._quadros:
+            raise ValueError("O quadro já está na agenda")
+
+        self._quadros.append(quadro)
+
         self._registrar_atualizacao()
