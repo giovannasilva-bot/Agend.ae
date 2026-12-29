@@ -219,6 +219,7 @@ def test_agenda_nova_nasce_com_valores_padrao() -> None:
     assert agenda_teste.status is StatusAgenda.ATIVA
     assert agenda_teste.data_atualizacao is None
 
+
 def test_valida_primeira_definicao_do_id() -> None:
     agenda_teste = criar_agenda()
 
@@ -226,6 +227,7 @@ def test_valida_primeira_definicao_do_id() -> None:
 
     assert agenda_teste.id == 1
     assert agenda_teste.data_atualizacao is None
+
 
 @pytest.mark.parametrize("campo", ["id", "limite_acumulo_alerta"])
 @pytest.mark.parametrize(
@@ -235,18 +237,18 @@ def test_invalida_id_limite_invalidos(
     campo: str, valor: Any, erro: type[Exception]
 ) -> None:
     with pytest.raises(erro, match=f"O {campo} deve ser"):
-        criar_agenda(**{campo:valor})
+        criar_agenda(**{campo: valor})
 
 
 def test_invalida_status_invalido() -> None:
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="O status deve ser"):
         criar_agenda(status="StatusAgenda.ATIVA")
 
 
 def test_invalida_alteracao_do_id() -> None:
     agenda_teste = criar_agenda(id=1)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="não pode ser alterado"):
         agenda_teste.id = 2
 
     assert agenda_teste.id == 1
@@ -273,7 +275,7 @@ def test_limite_invalido_nao_registra_alteracao() -> None:
 
     assert agenda_teste.data_atualizacao is None
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="maior que zero"):
         agenda_teste.limite_acumulo_alerta = 0
 
     assert agenda_teste.limite_acumulo_alerta == 5
@@ -313,5 +315,3 @@ def test_atualizar_banner_invalido_nao_registra_alteracao() -> None:
         )
 
     assert agenda_teste.data_atualizacao is None
-
-
