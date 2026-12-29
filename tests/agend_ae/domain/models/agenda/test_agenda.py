@@ -315,3 +315,49 @@ def test_atualizar_banner_invalido_nao_registra_alteracao() -> None:
         )
 
     assert agenda_teste.data_atualizacao is None
+
+
+def test_valida_arquivamento() -> None:
+    agenda_teste = criar_agenda()
+
+    assert agenda_teste.data_atualizacao is None
+
+    agenda_teste.arquivar()
+
+    assert agenda_teste.status is StatusAgenda.ARQUIVADA
+
+    assert agenda_teste.data_atualizacao is not None
+
+
+def test_valida_reativacao() -> None:
+    agenda_teste = criar_agenda(status=StatusAgenda.ARQUIVADA)
+
+    assert agenda_teste.data_atualizacao is None
+
+    agenda_teste.reativar()
+
+    assert agenda_teste.status is StatusAgenda.ATIVA
+
+    assert agenda_teste.data_atualizacao is not None
+
+
+def test_invalida_arquivamento_repetido() -> None:
+    agenda_teste = criar_agenda(status=StatusAgenda.ARQUIVADA)
+
+    assert agenda_teste.data_atualizacao is None
+
+    with pytest.raises(TransicaoStatusInvalidaError, match="já está arquivada"):
+        agenda_teste.arquivar()
+
+    assert agenda_teste.data_atualizacao is None
+
+
+def test_invalida_reativacao_repetida() -> None:
+    agenda_teste = criar_agenda()
+
+    assert agenda_teste.data_atualizacao is None
+
+    with pytest.raises(TransicaoStatusInvalidaError, match="já está ativa"):
+        agenda_teste.reativar()
+
+    assert agenda_teste.data_atualizacao is None
