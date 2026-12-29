@@ -2,6 +2,11 @@ from datetime import UTC, datetime
 
 from ...mixins import TimestampMixin
 from .banner import Banner
+from .excecoes import (
+    AgendaArquivadaError,
+    UltimoQuadroError,
+    TransicaoStatusInvalidaError,
+)
 from .observador_agenda import ObservadorAgenda
 from .quadro import Quadro
 from .status_agenda import StatusAgenda
@@ -103,4 +108,20 @@ class Agenda(Banner, TimestampMixin):
             titulo=titulo, descricao=descricao, cor=cor, imagem_capa=imagem_capa
         )
 
+        self._registrar_atualizacao()
+
+    def arquivar(self) -> None:
+        """Função para arquivar uma agenda ativa"""
+        if self.status is StatusAgenda.ARQUIVADA:
+            raise TransicaoStatusInvalidaError("A agenda já está arquivada")
+
+        self._status = StatusAgenda.ARQUIVADA
+        self._registrar_atualizacao()
+
+    def reativar(self) -> None:
+        """Função para reativar uma agenda arquivada"""
+        if self.status is StatusAgenda.ATIVA:
+            raise TransicaoStatusInvalidaError("A agenda já está ativa")
+
+        self._status = StatusAgenda.ATIVA
         self._registrar_atualizacao()
