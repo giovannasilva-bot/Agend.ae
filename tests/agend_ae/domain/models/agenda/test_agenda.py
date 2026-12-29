@@ -11,6 +11,7 @@ from agend_ae.domain.models.agenda import (
     AgendaError,
     Banner,
     ObservadorAgenda,
+    Quadro,
     StatusAgenda,
     TransicaoStatusInvalidaError,
     UltimoQuadroError,
@@ -48,6 +49,12 @@ def criar_agenda(**extras: Any) -> Agenda:
     """Cria uma Agenda válida, permitindo sobrescrever campos."""
     limite = {"limite_acumulo_alerta": 5}
     return Agenda(**(dados_banner() | limite | extras))
+
+
+def criar_quadro(**extras: Any) -> Quadro:
+    """Cria um Quadro válido, permitindo sobrescrever campos."""
+    dados_quadro = {"id": 1, "agenda_id": 1, "ordem": 1}
+    return Quadro(**(dados_banner() | dados_quadro | extras))
 
 
 # ---------- StatusAgenda ----------
@@ -361,3 +368,93 @@ def test_invalida_reativacao_repetida() -> None:
         agenda_teste.reativar()
 
     assert agenda_teste.data_atualizacao is None
+
+
+def test_valida_adicao_do_quadro() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste = criar_quadro()
+
+    assert agenda_teste.data_atualizacao is None
+    assert agenda_teste.listar_quadros() == []
+
+    agenda_teste.adicionar_quadro(quadro_teste)
+
+    assert agenda_teste.data_atualizacao is not None
+    assert agenda_teste.listar_quadros() == [quadro_teste]
+
+
+def test_valida_ordem_da_lista_de_quadros() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_2 = criar_quadro(id=2, ordem=2)
+
+    agenda_teste.adicionar_quadro(quadro_teste_2)
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+
+    ordem = [quadro.ordem for quadro in agenda_teste.listar_quadros()]
+    assert ordem == [1, 2]
+
+
+def test_valida_integridade_da_lista_de_quadros() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste = criar_quadro()
+    agenda_teste.adicionar_quadro(quadro_teste)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste]
+
+    agenda_teste.listar_quadros().clear()
+
+    assert agenda_teste.listar_quadros() == [quadro_teste]
+
+
+@pytest.mark.parametrize(
+    ("dados_agenda", "dados_quadro", "erro", "mensagem"),
+    [
+        (
+            {"id": 1, "status": StatusAgenda.ARQUIVADA},
+            {},
+            AgendaArquivadaError,
+            "arquivada não recebe quadros",
+        ),
+        ({}, {}, ValueError, "precisa ter id para receber quadros"),
+        ({"id": 1}, {"agenda_id": 2}, ValueError, "pertence a outra agenda"),
+    ],
+)
+def test_valida_regras_de_adicao_do_quadro(
+    dados_agenda: dict[str, Any],
+    dados_quadro: dict[str, Any],
+    erro: type[Exception],
+    mensagem: str,
+) -> None:
+
+    agenda_teste = criar_agenda(**dados_agenda)
+    quadro_teste = criar_quadro(**dados_quadro)
+
+    with pytest.raises(erro, match=mensagem):
+        agenda_teste.adicionar_quadro(quadro_teste)
+
+    assert agenda_teste.listar_quadros() == []
+    assert agenda_teste.data_atualizacao is None
+
+
+def test_valida_regra_de_tipo_do_quadro() -> None:
+
+    agenda_teste = criar_agenda()
+    with pytest.raises(TypeError, match="deve ser um Quadro"):
+        agenda_teste.adicionar_quadro("quadro")  # type: ignore[arg-type]
+
+    assert agenda_teste.listar_quadros() == []
+    assert agenda_teste.data_atualizacao is None
+
+
+def test_valida_regra_de_repeticao_de_quadro() -> None:
+
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste = criar_quadro()
+
+    agenda_teste.adicionar_quadro(quadro_teste)
+
+    with pytest.raises(ValueError, match="já está na agenda"):
+        agenda_teste.adicionar_quadro(quadro_teste)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste]
