@@ -1,0 +1,41 @@
+from abc import ABC
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from agend_ae.domain.models.log.log import Log
+
+
+@dataclass(kw_only=True)
+class Historico[TLog: Log](ABC):
+    """Classe abstrata base dos históricos de eventos dos atores do sistema.
+
+    Agrupa uma coleção de logs imutáveis (append-only): só é possível
+    adicionar e listar registros, nunca alterá-los ou removê-los.
+    """
+
+    id: int | None = field(default=None)
+    data_criacao: datetime = field(default_factory=lambda: datetime.now(UTC))
+    _logs: list[TLog] = field(default_factory=list, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if type(self) is Historico:
+            raise TypeError("Historico é abstrata e não pode ser instanciada")
+
+    @property
+    def ultima_edicao(self) -> datetime | None:
+        """Atributo derivado: data e hora do último log registrado."""
+        return max((log.data_hora for log in self._logs), default=None)
+
+    def obter_id(self) -> int:
+        """Retorna o identificador do histórico, que exige persistência prévia."""
+        if self.id is None:
+            raise ValueError("Historico ainda não foi persistido")
+        return self.id
+
+    def adicionar_log(self, log: TLog) -> None:
+        """Registra um novo log ao final do histórico."""
+        self._logs.append(log)
+
+    def listar_logs(self) -> list[TLog]:
+        """Retorna uma cópia dos logs, para que o histórico não seja alterado."""
+        return list(self._logs)

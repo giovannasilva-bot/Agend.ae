@@ -1,0 +1,15 @@
+from dataclasses import dataclass
+
+from agend_ae.domain.models.log.log_cliente import LogCliente
+
+from .historico import Historico
+
+
+@dataclass(kw_only=True)
+class HCliente(Historico[LogCliente]):
+    """Histórico de um Cliente, agrupando os logs de suas ações no sistema.
+
+    É removido junto com o Cliente.
+    """
+
+    cliente_id: int
