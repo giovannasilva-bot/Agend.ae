@@ -27,6 +27,7 @@ class Agenda(Banner, TimestampMixin):
         status: StatusAgenda = StatusAgenda.ATIVA,
         data_criacao: datetime | None = None,
         data_atualizacao: datetime | None = None,
+        quadros: list[Quadro] | None = None,
     ) -> None:
         Banner.__init__(
             self, titulo=titulo, descricao=descricao, cor=cor, imagem_capa=imagem_capa
@@ -48,6 +49,11 @@ class Agenda(Banner, TimestampMixin):
         )
         self._status = self._validar_status(status)
         self._quadros: list[Quadro] = []
+
+        for quadro in quadros or []:
+            self._validar_quadro(quadro)
+            self._quadros.append(quadro)
+
         self._observadores: list[ObservadorAgenda] = []
 
     @property
@@ -135,17 +141,7 @@ class Agenda(Banner, TimestampMixin):
         if self.status is StatusAgenda.ARQUIVADA:
             raise AgendaArquivadaError("Uma agenda arquivada não recebe quadros")
 
-        if not isinstance(quadro, Quadro):
-            raise TypeError(f"O quadro deve ser um Quadro, não {type(quadro).__name__}")
-
-        if self.id is None:
-            raise ValueError("A agenda precisa ter id para receber quadros")
-
-        if quadro.agenda_id != self.id:
-            raise ValueError("O quadro pertence a outra agenda")
-
-        if quadro in self._quadros:
-            raise ValueError("O quadro já está na agenda")
+        self._validar_quadro(quadro)
 
         self._quadros.append(quadro)
 
@@ -172,3 +168,20 @@ class Agenda(Banner, TimestampMixin):
         self._quadros.remove(quadro)
 
         self._registrar_atualizacao()
+
+    def _validar_quadro(self, quadro: Quadro) -> None:
+        """Função para validar se o quadro pode fazer parte da agenda"""
+        if not isinstance(quadro, Quadro):
+            raise TypeError(f"O quadro deve ser um Quadro, não {type(quadro).__name__}")
+
+        if self.id is None:
+            raise ValueError("A agenda precisa ter id para receber quadros")
+
+        if quadro.agenda_id != self.id:
+            raise ValueError("O quadro pertence a outra agenda")
+
+        if quadro in self._quadros:
+            raise ValueError("O quadro já está na agenda")
+
+        if any(item.ordem == quadro.ordem for item in self._quadros):
+            raise ValueError(f"A agenda já tem um quadro na posição {quadro.ordem}")
