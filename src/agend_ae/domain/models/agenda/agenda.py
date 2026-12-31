@@ -5,6 +5,7 @@ from .banner import Banner
 from .excecoes import (
     AgendaArquivadaError,
     TransicaoStatusInvalidaError,
+    UltimoQuadroError,
 )
 from .observador_agenda import ObservadorAgenda
 from .quadro import Quadro
@@ -147,5 +148,27 @@ class Agenda(Banner, TimestampMixin):
             raise ValueError("O quadro já está na agenda")
 
         self._quadros.append(quadro)
+
+        self._registrar_atualizacao()
+
+    def _buscar_quadro(self, quadro_id: int) -> Quadro:
+        """Função para buscar um quadro da agenda pelo id"""
+        for quadro in self._quadros:
+            if quadro.id == quadro_id:
+                return quadro
+
+        raise ValueError(f"A agenda não tem o quadro {quadro_id}")
+
+    def remover_quadro(self, quadro_id: int) -> None:
+        """Função para remover um quadro de uma agenda ativa"""
+        if self.status is StatusAgenda.ARQUIVADA:
+            raise AgendaArquivadaError("Uma agenda arquivada não perde quadros")
+
+        quadro = self._buscar_quadro(quadro_id)
+
+        if len(self._quadros) == 1:
+            raise UltimoQuadroError("A agenda precisa ter ao menos um quadro")
+
+        self._quadros.remove(quadro)
 
         self._registrar_atualizacao()
