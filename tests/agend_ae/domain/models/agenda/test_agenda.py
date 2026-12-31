@@ -447,7 +447,7 @@ def test_valida_regra_de_tipo_do_quadro() -> None:
     assert agenda_teste.data_atualizacao is None
 
 
-def test_invalida_adicao__de_quadro_repetido() -> None:
+def test_invalida_adicao_de_quadro_repetido() -> None:
 
     agenda_teste = criar_agenda(id=1)
     quadro_teste = criar_quadro()
@@ -523,3 +523,33 @@ def test_invalida_remocao_de_agenda_arquivada() -> None:
         agenda_teste.remover_quadro(quadro_teste_1.id)
 
     assert agenda_teste.listar_quadros() == [quadro_teste_1, quadro_teste_2]
+
+
+def test_valida_regra_de_ordem_dos_quadros() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_2 = criar_quadro(id=2, ordem=1)
+
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+
+    with pytest.raises(ValueError, match="já tem um quadro na posição"):
+        agenda_teste.adicionar_quadro(quadro_teste_2)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_1]
+
+
+def test_valida_carregamento_de_agenda_arquivada() -> None:
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_2 = criar_quadro(id=2, ordem=2)
+    agenda_teste = criar_agenda(
+        id=1, status=StatusAgenda.ARQUIVADA, quadros=[quadro_teste_1, quadro_teste_2]
+    )
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_1, quadro_teste_2]
+    assert agenda_teste.data_atualizacao is None
+
+
+def test_invalida_carregamento_de_agenda_com_quadros_estrangeiros() -> None:
+
+    with pytest.raises(ValueError, match="pertence a outra agenda"):
+        criar_agenda(id=1, quadros=[criar_quadro(agenda_id=2)])
