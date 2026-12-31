@@ -447,7 +447,7 @@ def test_valida_regra_de_tipo_do_quadro() -> None:
     assert agenda_teste.data_atualizacao is None
 
 
-def test_valida_regra_de_repeticao_de_quadro() -> None:
+def test_invalida_adicao__de_quadro_repetido() -> None:
 
     agenda_teste = criar_agenda(id=1)
     quadro_teste = criar_quadro()
@@ -458,3 +458,68 @@ def test_valida_regra_de_repeticao_de_quadro() -> None:
         agenda_teste.adicionar_quadro(quadro_teste)
 
     assert agenda_teste.listar_quadros() == [quadro_teste]
+
+
+def test_valida_remocao_do_quadro() -> None:
+
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_2 = criar_quadro(id=2, ordem=2)
+
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+    agenda_teste.adicionar_quadro(quadro_teste_2)
+
+    assert quadro_teste_1.id is not None
+
+    agenda_teste.data_atualizacao = None
+    agenda_teste.remover_quadro(quadro_teste_1.id)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_2]
+    assert agenda_teste.data_atualizacao is not None
+
+
+def test_invalida_remocao_do_ultimo_quadro() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+
+    assert quadro_teste_1.id is not None
+
+    with pytest.raises(UltimoQuadroError, match="precisa ter ao menos um quadro"):
+        agenda_teste.remover_quadro(quadro_teste_1.id)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_1]
+
+
+def test_invalida_remocao_de_quadro_inexistente() -> None:
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+    assert agenda_teste.listar_quadros() == [quadro_teste_1]
+
+    with pytest.raises(ValueError, match="agenda não tem o quadro"):
+        agenda_teste.remover_quadro(99)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_1]
+
+
+def test_invalida_remocao_de_agenda_arquivada() -> None:
+
+    agenda_teste = criar_agenda(id=1)
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_2 = criar_quadro(id=2, ordem=2)
+
+    agenda_teste.adicionar_quadro(quadro_teste_1)
+    agenda_teste.adicionar_quadro(quadro_teste_2)
+
+    agenda_teste.arquivar()
+
+    assert quadro_teste_1.id is not None
+    assert quadro_teste_2.id is not None
+
+    with pytest.raises(AgendaArquivadaError, match="arquivada não perde quadros"):
+        agenda_teste.remover_quadro(quadro_teste_1.id)
+
+    assert agenda_teste.listar_quadros() == [quadro_teste_1, quadro_teste_2]
