@@ -1,6 +1,6 @@
 """Testes unitários dos models do domínio de Agenda."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -11,8 +11,10 @@ from agend_ae.domain.models.agenda import (
     AgendaError,
     Banner,
     ObservadorAgenda,
+    Prioridade,
     Quadro,
     StatusAgenda,
+    Tarefa,
     TransicaoStatusInvalidaError,
     UltimoQuadroError,
 )
@@ -55,6 +57,18 @@ def criar_quadro(**extras: Any) -> Quadro:
     """Cria um Quadro válido, permitindo sobrescrever campos."""
     dados_quadro = {"id": 1, "agenda_id": 1, "ordem": 1}
     return Quadro(**(dados_banner() | dados_quadro | extras))
+
+
+def criar_tarefa(**extras: Any) -> Tarefa:
+    """Cria uma Tarefa válida, permitindo sobrescrever campos."""
+    dados_tarefa = {
+        "id": 1,
+        "quadro_id": 1,
+        "ordem": 1,
+        "prioridade": Prioridade.CRITICA,
+        "data_limite": datetime.now(UTC) + timedelta(days=1),
+    }
+    return Tarefa(**(dados_banner() | dados_tarefa | extras))
 
 
 # ---------- StatusAgenda ----------
@@ -553,3 +567,60 @@ def test_invalida_carregamento_de_agenda_com_quadros_estrangeiros() -> None:
 
     with pytest.raises(ValueError, match="pertence a outra agenda"):
         criar_agenda(id=1, quadros=[criar_quadro(agenda_id=2)])
+
+
+@pytest.mark.parametrize(
+    ("status_tarefas", "progresso"),
+    [
+        ([], 0),
+        ([False, False], 0),
+        ([True, False], 50),
+        ([True, True], 100),
+    ],
+)
+def test_valida_calculo_do_progresso(
+    status_tarefas: list[bool],
+    progresso: float,
+) -> None:
+
+    quadro_teste = criar_quadro()
+
+    for numero, concluida in enumerate(status_tarefas, start=1):
+        quadro_teste.adicionar_tarefa(
+            criar_tarefa(id=numero, ordem=numero, concluida=concluida)
+        )
+
+    agenda_teste = criar_agenda(id=1, quadros=[quadro_teste])
+
+    assert agenda_teste.calcular_progresso() == progresso
+
+
+def test_valida_progresso_de_quadros_com_diferentes_tamanhos() -> None:
+
+    quadro_teste_1 = criar_quadro()
+    quadro_teste_1.adicionar_tarefa(criar_tarefa(concluida=True))
+
+    quadro_teste_2 = criar_quadro(id=2, ordem=2)
+
+    for numero in range(1, 4):
+        quadro_teste_2.adicionar_tarefa(
+            criar_tarefa(id=numero, quadro_id=2, ordem=numero)
+        )
+
+    agenda_teste = criar_agenda(id=1, quadros=[quadro_teste_1, quadro_teste_2])
+
+    assert agenda_teste.calcular_progresso() == 25
+
+
+def test_valida_progresso_de_agenda_arquivada() -> None:
+
+    quadro_teste = criar_quadro()
+    quadro_teste.adicionar_tarefa(criar_tarefa(concluida=True))
+
+    agenda_teste = criar_agenda(
+        id=1, quadros=[quadro_teste], status=StatusAgenda.ARQUIVADA
+    )
+
+    assert agenda_teste.calcular_progresso() == 100
+    assert agenda_teste.data_atualizacao is None
+
