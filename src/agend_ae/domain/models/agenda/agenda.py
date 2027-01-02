@@ -10,6 +10,7 @@ from .excecoes import (
 from .observador_agenda import ObservadorAgenda
 from .quadro import Quadro
 from .status_agenda import StatusAgenda
+from .tarefa import Tarefa
 
 
 class Agenda(Banner, TimestampMixin):
@@ -185,3 +186,25 @@ class Agenda(Banner, TimestampMixin):
 
         if any(item.ordem == quadro.ordem for item in self._quadros):
             raise ValueError(f"A agenda já tem um quadro na posição {quadro.ordem}")
+
+    def _listar_tarefas(self) -> list[Tarefa]:
+        """Função para reunir as tarefas de todos os quadros da agenda"""
+        tarefas: list[Tarefa] = []
+
+        for quadro in self._quadros:
+            tarefas.extend(quadro.listar_tarefas())
+
+        return tarefas
+
+    def calcular_progresso(self) -> float:
+        """Função para calcular a porcentagem de tarefas concluídas da agenda"""
+        tarefas = self._listar_tarefas()
+
+        if not tarefas:
+            return 0
+
+        concluidas = sum(1 for item in tarefas if item.concluida)
+
+        progresso = (concluidas / len(tarefas)) * 100
+
+        return progresso
